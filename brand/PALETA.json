@@ -1,0 +1,16 @@
+{
+  "name": "StickFlow — Electric Fold",
+  "colors": {
+    "ink": "#0B1020",
+    "surface": "#131C31",
+    "surfaceRaised": "#1A2540",
+    "border": "#2B3854",
+    "primary": "#7C3AED",
+    "primaryHover": "#6D28D9",
+    "lavender": "#A78BFA",
+    "turquoise": "#2DD4BF",
+    "text": "#F4F7FF",
+    "muted": "#AAB6D1",
+    "error": "#FB7185"
+  }
+}

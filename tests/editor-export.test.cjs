@@ -1,0 +1,56 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
+
+function editor() {
+  const elements = new Map(), requests = [];
+  let drawFailure = false;
+  function node(tag = 'div') {
+    const el = { tagName: tag.toUpperCase(), style: {}, children: [], dataset: {}, attributes: {}, className: '', textContent: '', hidden: false,
+      addEventListener() {}, setAttribute(k, v) { this.attributes[k] = v; }, getAttribute(k) { return this.attributes[k]; }, removeAttribute(k) { delete this.attributes[k]; },
+      append(...children) { this.children.push(...children); }, replaceChildren(...children) { this.children = children; }, pause() {}, load() {}, scrollIntoView() {},
+      querySelectorAll(selector) { return this.children.flatMap(child => [...(selector.startsWith('.') && child.className.split(' ').includes(selector.slice(1)) ? [child] : []), ...child.querySelectorAll(selector)]); },
+      querySelector(selector) { return this.querySelectorAll(selector)[0] || null; },
+      getContext() { return { clearRect() {}, fillRect() {}, drawImage() { if (drawFailure) { drawFailure = false; throw Error('Fallo de vista previa'); } } }; }
+    };
+    el.classList = { toggle() {}, add() {}, remove() {}, contains: name => el.className.split(' ').includes(name) };
+    return el;
+  }
+  const get = id => { if (!elements.has(id)) elements.set(id, node()); return elements.get(id); };
+  Object.assign(get('preview-video'), { videoWidth: 128, videoHeight: 96, readyState: 2 });
+  const fetch = async (url, options) => {
+    if (url === '/api/export') { requests.push(JSON.parse(options.body)); return { ok: true, json: async () => ({ status: 'done', files: [{ url: '/visual.webp' }] }) }; }
+    return { ok: true, text: async () => 'javascript:void(0)', blob: async () => new Blob(['visual']) };
+  };
+  const context = vm.createContext({
+    document: { getElementById: get, createElement: node, querySelectorAll: () => [], querySelector: () => get('export-copy'), addEventListener() {} },
+    TextEditor: class { setEnabled() {} export() { return null; } }, CropEditor: class {}, ResizeObserver: class { observe() {} },
+    fetch, createPackage: async () => new Blob(['package']), URL: { createObjectURL: () => 'blob:test', revokeObjectURL() {} }, Blob, URLSearchParams,
+    location: { search: '' }, addEventListener() {}, requestAnimationFrame() {}, setTimeout, navigator: {}
+  });
+  const source = fs.readFileSync(path.join(__dirname, '../editor/editor.js'), 'utf8').replace(/^import .*;\r?\n/gm, '');
+  vm.runInContext(source, context);
+  vm.runInContext(`state.visual = { id: 'video', kind: 'video', hasAudio: true, duration: 4 }; state.duration = 3; state.soundEnabled = true; state.thumbs.set('video', 'blob:thumbs'); state.waves.set('video', [0.5]); renderTrack('visual'); renderTrack('audio');`, context);
+  return { get, requests, context, failNextDraw() { drawFailure = true; } };
+}
+
+test('desactivar el sonido después de cargar un video permite crear y descargar el sticker', async () => {
+  const app = editor();
+  assert.doesNotThrow(() => app.get('sound-enabled').onchange({ target: { checked: false } }));
+  assert.equal(app.get('audio-track').querySelector('.track-selection'), null);
+  await app.get('export').onclick();
+  assert.equal(app.requests.length, 1);
+  assert.equal(app.requests[0].includeAudio, false);
+  assert.equal(app.get('result').hidden, false);
+  assert.equal(app.get('export').disabled, false);
+  assert.equal(app.get('status-title').textContent, 'Tu sticker está listo');
+});
+
+test('un fallo al preparar la vista previa muestra el error y recupera los controles de exportación', async () => {
+  const app = editor(); app.failNextDraw();
+  await assert.doesNotReject(() => app.get('export').onclick());
+  assert.equal(app.requests.length, 0);
+  assert.equal(app.get('export').disabled, false);
+  assert.equal(app.get('status-title').textContent, 'No se pudo crear el sticker');
+  assert.equal(app.get('status').textContent, 'Fallo de vista previa');
+});

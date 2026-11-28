@@ -1,0 +1,39 @@
+name: Construir Windows StickFlow
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:web
+      - name: Obtener FFmpeg con sus avisos originales
+        shell: pwsh
+        run: |
+          $url = 'https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip'
+          $archive = Join-Path $env:RUNNER_TEMP 'ffmpeg.zip'
+          Invoke-WebRequest $url -OutFile $archive
+          Expand-Archive -LiteralPath $archive -DestinationPath (Join-Path $env:RUNNER_TEMP 'ffmpeg')
+          $binary = Get-ChildItem -LiteralPath (Join-Path $env:RUNNER_TEMP 'ffmpeg') -Recurse -Filter ffmpeg.exe | Select-Object -First 1
+          if (-not $binary) { throw 'No se encontro FFmpeg en el paquete.' }
+          "FFMPEG_BUILD_DIR=$($binary.DirectoryName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Probar los cuatro modos con el motor nativo
+        shell: pwsh
+        run: |
+          $env:PATH = $env:FFMPEG_BUILD_DIR + ';' + $env:PATH
+          npm run test:native
+      - name: Construir portable con Node.js y FFmpeg incluidos
+        shell: powershell
+        run: .\scripts\build-windows.ps1 -FfmpegDirectory $env:FFMPEG_BUILD_DIR
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StickFlow-windows-x64
+          path: artifacts/StickFlow-*-windows-x64.zip

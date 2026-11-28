@@ -1,0 +1,12 @@
+exports/
+editor-server.log
+editor-server.error.log
+node_modules/
+dist/
+artifacts/
+.cache/
+runtime/
+tools/
+*.bak
+*.original.bat
+*.log

@@ -1,0 +1,21 @@
+StickFlow - componentes de terceros
+
+La licencia del codigo de StickFlow no sustituye las licencias de sus dependencias.
+
+Web:
+@ffmpeg/ffmpeg 0.12.15 - wrapper MIT.
+Fuente y licencia: https://github.com/ffmpegwasm/ffmpeg.wasm/tree/v0.12.15
+@ffmpeg/core 0.12.10 - compilacion WebAssembly de FFmpeg y bibliotecas externas.
+Fuente, scripts de compilacion y licencias:
+https://github.com/ffmpegwasm/ffmpeg.wasm/tree/v0.12.10
+https://ffmpegwasm.netlify.app/docs/faq/#what-is-the-license-of-ffmpegwasm
+El core no debe presentarse como si todo su contenido tuviera licencia MIT.
+
+Windows portable:
+Node.js - licencia MIT y licencias de sus componentes, conservadas en LICENSES.
+FFmpeg/FFprobe - la licencia depende de la compilacion incorporada.
+Las compilaciones con --enable-gpl incluyen componentes GPL.
+El proceso de empaquetado conserva los avisos originales y registra version,
+configuracion y procedencia en LICENSES.
+Fuentes oficiales de FFmpeg: https://ffmpeg.org/download.html
+Informacion del proyecto sobre licencias: https://ffmpeg.org/legal.html

@@ -1,0 +1,18 @@
+{
+  "name": "stickflow",
+  "version": "0.4.0",
+  "private": true,
+  "description": "Crea stickers con audio con una linea de tiempo visual, en web o Windows.",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "node editor-server.cjs",
+    "build:web": "node scripts/build-web.cjs",
+    "build:windows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build-windows.ps1",
+    "test": "node --test tests/*.test.cjs",
+    "test:native": "node scripts/check-native.cjs"
+  },
+  "devDependencies": {
+    "@ffmpeg/core": "0.12.10",
+    "@ffmpeg/ffmpeg": "0.12.15"
+  }
+}

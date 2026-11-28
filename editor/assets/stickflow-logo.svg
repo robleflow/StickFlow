@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 112" role="img" aria-labelledby="title"><title id="title">StickFlow</title>
+  <g transform="translate(4 8)"><path d="M25 8h34l29 29v34c0 10-8 18-18 18H25C15 89 7 81 7 71V26C7 16 15 8 25 8Z" fill="#A78BFA"/><path d="M59 8v18c0 6 5 11 11 11h18L59 8Z" fill="#2DD4BF"/><path d="M54 32c-6-6-23-5-25 5-3 12 28 9 25 23-2 11-19 14-28 6" fill="none" stroke="#0B1020" stroke-width="8" stroke-linecap="round"/></g>
+  <text x="112" y="76" font-family="Segoe UI,Inter,Arial,sans-serif" font-weight="700" font-size="62" letter-spacing="-2" fill="#F4F7FF">Stick<tspan fill="#A78BFA">Flow</tspan></text>
+</svg>
