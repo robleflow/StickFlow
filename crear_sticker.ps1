@@ -183,7 +183,7 @@ try {
     }
     function Visual-FilterArgs([string]$Chain) {
         if ($TextOverlay) { return @('-i', $TextOverlay, '-filter_complex', ('[0:v:0]' + $Chain + '[base];[base][1:v:0]overlay=0:0:format=auto:repeatlast=1,format=yuva420p[out]'), '-map', '[out]') }
-        return @('-map', '0:v:0', '-vf', $Chain)
+        return @('-map', '0:v:0', '-vf', ($Chain + ',format=yuva420p'))
     }
     if ($isVideo) {
         foreach ($profile in @(@(15, 55, 512), @(15, 30, 512), @(15, 20, 384, 64), @(15, 12, 256, 32))) {
