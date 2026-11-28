@@ -1,11 +1,14 @@
 export const ANIMATION_PROFILES = Object.freeze([
   { fps: 15, quality: 55, detail: 512 },
   { fps: 15, quality: 30, detail: 512 },
-  { fps: 15, quality: 20, detail: 384 },
-  { fps: 15, quality: 12, detail: 256 }
+  { fps: 15, quality: 20, detail: 384, colorLevels: 64 },
+  { fps: 15, quality: 12, detail: 256, colorLevels: 32 }
 ].map(Object.freeze));
 export function animationFilter(base, profile) {
-  return `fps=${profile.fps}:start_time=0,${base}${profile.detail < 512 ? `,scale=${profile.detail}:${profile.detail},scale=512:512:flags=bilinear` : ''}`;
+  const levels = profile.colorLevels;
+  const expression = levels ? `round(val*${levels - 1}/255)*255/${levels - 1}` : '';
+  const colors = levels ? `,format=rgba,lutrgb=r=${expression}:g=${expression}:b=${expression}` : '';
+  return `fps=${profile.fps}:start_time=0,${base}${profile.detail < 512 ? `,scale=${profile.detail}:${profile.detail},scale=512:512:flags=bilinear` : ''}${colors}`;
 }
 export function webpAnimationStats(data) {
   const bytes = new Uint8Array(data), view = new DataView(bytes.buffer);

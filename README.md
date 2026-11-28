@@ -58,7 +58,7 @@ Los nuevos WebP incluyen «Hecho con StickFlow» como nombre del paquete y «rob
 
 ## Fluidez y tamaño
 
-La exportación prioriza 15 fps y reduce primero calidad y detalle para ajustarse al tamaño permitido. El lienzo final sigue siendo de 512 × 512 px y el texto se aplica después de ajustar el detalle del visual. Si no cabe, pide un tramo más corto en lugar de reducir silenciosamente a 5 fps. El resultado muestra los fps medidos del archivo; la fluidez también depende del video original.
+La exportación prioriza 15 fps y reduce primero calidad, detalle y, en los últimos intentos, variaciones de color para ajustarse al tamaño permitido. El lienzo final sigue siendo de 512 × 512 px y el texto se aplica después de ajustar el detalle y los colores del visual. Si no cabe, pide un tramo más corto en lugar de reducir silenciosamente a 5 fps. El resultado muestra los fps medidos del archivo; la fluidez también depende del video original.
 
 Puedes arrastrar una imagen, video o audio sobre el editor, incluida la vista previa. Un aviso indica dónde soltarlo. Se admite un visual y un audio juntos; también puedes sustituir los archivos cargados.
 

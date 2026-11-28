@@ -186,9 +186,14 @@ try {
         return @('-map', '0:v:0', '-vf', $Chain)
     }
     if ($isVideo) {
-        foreach ($profile in @(@(15, 55, 512), @(15, 30, 512), @(15, 20, 384), @(15, 12, 256))) {
+        foreach ($profile in @(@(15, 55, 512), @(15, 30, 512), @(15, 20, 384, 64), @(15, 12, 256, 32))) {
             $profileFilter = $filter
             if ($profile[2] -lt 512) { $profileFilter += ',scale=' + $profile[2] + ':' + $profile[2] + ',scale=512:512:flags=bilinear' }
+            if ($profile.Count -gt 3) {
+                $colorSteps = [int]$profile[3] - 1
+                $colorExpression = 'round(val*' + $colorSteps + '/255)*255/' + $colorSteps
+                $profileFilter += ',format=rgba,lutrgb=r=' + $colorExpression + ':g=' + $colorExpression + ':b=' + $colorExpression
+            }
             Write-Host ('Convirtiendo video: ' + $profile[0] + ' fps, calidad ' + $profile[1] + '...')
             Invoke-FFmpeg (@('-y', '-ss', (Number $visualOffset), '-i', $visual) + (Visual-FilterArgs ('fps=' + $profile[0] + ':start_time=0,' + $profileFilter)) + @('-t', (Number $target), '-c:v', 'libwebp', '-lossless', '0', '-q:v', ([string]$profile[1]), '-loop', '0', '-an', $webp))
             if ((Get-Item -LiteralPath $webp).Length -le 511000) { break }

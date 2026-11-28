@@ -41,4 +41,14 @@ test('el core distribuido genera WebP y Opus mono de 48 kHz y lee su JSON de met
   core.reset(); core.exec('-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=512x512:r=10', ...visualFilterArgs('format=rgba', 'text.png'), '-t', '0.8', '-c:v', 'libwebp', '-loop', '0', 'animated-text.webp');
   const animatedText = core.FS.readFile('animated-text.webp'); assert(Buffer.from(animatedText).includes(Buffer.from('ANIM')), 'El texto debe conservar la animación');
   const pixel = core.FS.readFile('pixel.raw'); assert(pixel[2] > 200 && pixel[0] < 30, 'El recorte WebAssembly debe conservar solo la mitad azul');
+  const { ANIMATION_PROFILES, animationFilter } = await import('../editor/media-utils.js');
+  const gradient = Uint8Array.from({ length: 256 * 3 }, (_, i) => (Math.floor(i / 3) * [1, 3, 7][i % 3]) % 256);
+  core.FS.writeFile('gradient.rgb', gradient);
+  core.reset(); core.exec('-v', 'error', '-f', 'rawvideo', '-pixel_format', 'rgb24', '-video_size', '256x1', '-i', 'gradient.rgb', '-vf', animationFilter('format=rgba', { ...ANIMATION_PROFILES.at(-1), detail: 512 }), '-frames:v', '1', '-pix_fmt', 'rgb24', '-f', 'rawvideo', 'reduced.rgb');
+  const reduced = core.FS.readFile('reduced.rgb');
+  for (let channel = 0; channel < 3; channel++) {
+    const values = new Set(); for (let i = channel; i < reduced.length; i += 3) values.add(reduced[i]);
+    assert(values.size <= 32, 'La reducción de color debe limitar los niveles por canal');
+    assert(values.size > 1, 'La reducción no debe eliminar el color');
+  }
 });
