@@ -1,3 +1,33 @@
+export const ANIMATION_PROFILES = Object.freeze([
+  { fps: 15, quality: 55, detail: 512 },
+  { fps: 15, quality: 30, detail: 512 },
+  { fps: 15, quality: 20, detail: 384 },
+  { fps: 15, quality: 12, detail: 256 }
+].map(Object.freeze));
+export function animationFilter(base, profile) {
+  return `fps=${profile.fps}:start_time=0,${base}${profile.detail < 512 ? `,scale=${profile.detail}:${profile.detail},scale=512:512:flags=bilinear` : ''}`;
+}
+export function webpAnimationStats(data) {
+  const bytes = new Uint8Array(data), view = new DataView(bytes.buffer);
+  let frames = 0, durationMs = 0;
+  for (let offset = 12; offset + 8 <= bytes.length;) {
+    const size = view.getUint32(offset + 4, true);
+    if (offset + 8 + size > bytes.length) throw Error('WebP incompleto.');
+    if (String.fromCharCode(...bytes.subarray(offset, offset + 4)) === 'ANMF' && size >= 16) {
+      frames++; durationMs += bytes[offset + 20] + bytes[offset + 21] * 256 + bytes[offset + 22] * 65536;
+    }
+    offset += 8 + size + size % 2;
+  }
+  return { frames, durationMs, fps: durationMs ? Number((frames * 1000 / durationMs).toFixed(1)) : 0 };
+}
+export function classifyDroppedFiles(files) {
+  const list = Array.from(files);
+  const audio = list.filter(file => /\.(mp3|wav|m4a|aac|ogg|opus|flac)$/i.test(file.name));
+  const visual = list.filter(file => /\.(mp4|webm|mov|mkv|avi|gif|png|jpe?g|webp)$/i.test(file.name));
+  if (list.length > 2 || audio.length > 1 || visual.length > 1) throw Error('Arrastra una imagen o video y, si quieres, una pista de audio.');
+  if (audio.length + visual.length !== list.length) throw Error('Ese formato no es compatible. Usa una imagen, un video o audio.');
+  return { visual: visual[0] || null, audio: audio[0] || null };
+}
 export function decodeTextOverlay(value) {
   if (value == null) return null;
   if (typeof value !== 'string' || value.length > 400000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(value)) throw Error('La capa de texto no es válida.');

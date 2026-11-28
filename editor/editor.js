@@ -1,6 +1,6 @@
 'use strict';
 import { backendFetch as fetch } from './bridge.js';
-import { createPackage } from './media-utils.js';
+import { createPackage, classifyDroppedFiles, webpAnimationStats } from './media-utils.js';
 import { TextEditor } from './text-editor.js';
 import { CropEditor } from './crop-editor.js';
 const $ = id => document.getElementById(id);
@@ -215,7 +215,7 @@ function useAsset(a, target) {
     if (a.kind === 'audio') throw Error('Elige una imagen o un video para la pista visual.');
     state.visual = a; state.crop = null; state.start = 0; state.duration = 10;
     state.soundEnabled = Boolean(state.audio || a.hasAudio);
-    $('visual-name').textContent = a.name; $('visual-detail').textContent = a.kind === 'image' ? 'Imagen fija · cambia el archivo haciendo clic' : `${fmt(a.duration)} · cambia el archivo haciendo clic`;
+    $('visual-name').textContent = a.name; $('visual-detail').textContent = a.kind === 'image' ? 'Imagen fija · arrastra otro archivo o haz clic' : `${fmt(a.duration)} · arrastra otro archivo o haz clic`;
     $('preview-kind').textContent = a.kind === 'image' ? 'Imagen fija' : 'Video';
     $('visual-track-type').textContent = a.kind === 'image' ? 'Imagen fija' : 'Video';
     $('empty-preview').hidden = true; $('preview-image').hidden = a.kind !== 'image'; video.hidden = a.kind !== 'video'; $('preview-caption').hidden = false;
@@ -245,18 +245,31 @@ for (const type of ['visual', 'audio']) {
   $('pick-' + type).onclick = () => $(type + '-file').click();
   $(type + '-file').onchange = event => { upload(event.target.files[0], type); event.target.value = ''; };
   const card = $('pick-' + type);
-  card.addEventListener('dragover', event => { event.preventDefault(); card.classList.add('dragging'); });
-  card.addEventListener('dragleave', () => card.classList.remove('dragging'));
-  card.addEventListener('drop', async event => {
-    event.preventDefault(); card.classList.remove('dragging');
-    const files = [...event.dataTransfer.files];
-    const audios = files.filter(f => /\.(mp3|wav|m4a|aac|ogg|opus|flac)$/i.test(f.name));
-    const visuals = files.filter(f => !audios.includes(f));
-    if (files.length > 2 || visuals.length > 1 || audios.length > 1) return message('Selecciona un visual y un audio', 'Puedes cargar una imagen o video y una pista de audio.', true);
-    if (files.length === 1) await upload(files[0], type);
-    else { if (visuals[0]) await upload(visuals[0], 'visual'); if (audios[0]) await upload(audios[0], 'audio'); }
-  });
 }
+let dragDepth = 0;
+const draggingFiles = event => Array.from(event.dataTransfer?.types || []).includes('Files') || Boolean(event.dataTransfer?.files?.length);
+const endFileDrag = () => { dragDepth = 0; $('file-drop-overlay').hidden = true; };
+document.addEventListener('dragenter', event => {
+  if (!draggingFiles(event)) return;
+  event.preventDefault(); dragDepth++;
+  if (!state.exporting) $('file-drop-overlay').hidden = false;
+});
+document.addEventListener('dragover', event => { if (draggingFiles(event)) { event.preventDefault(); event.dataTransfer.dropEffect = state.exporting ? 'none' : 'copy'; } });
+document.addEventListener('dragleave', event => { if (!draggingFiles(event)) return; dragDepth--; if (dragDepth <= 0) endFileDrag(); });
+document.addEventListener('drop', async event => {
+  if (!draggingFiles(event)) return;
+  event.preventDefault(); endFileDrag();
+  if (state.exporting) return;
+  if (document.querySelector('dialog[open]')) return message('Cierra la ventana de edición', 'Cierra el diálogo y arrastra de nuevo tus archivos.');
+  try {
+    const { visual, audio } = classifyDroppedFiles(event.dataTransfer.files);
+    if (visual) await upload(visual, 'visual');
+    if (audio) await upload(audio, 'audio');
+  } catch (error) { message('No se pudieron cargar los archivos', error.message, true); }
+});
+addEventListener('blur', endFileDrag);
+document.addEventListener('dragend', endFileDrag);
+document.addEventListener('keydown', event => { if (event.key === 'Escape') endFileDrag(); });
 $('first-file').onclick = () => $('visual-file').click();
 $('sound-enabled').onchange = event => { if (state.exporting) return; stop(true); state.soundEnabled = event.target.checked; updateAudioLabels(); afterAssetChange(); };
 $('crop-open').onclick = () => { if (!state.visual || state.exporting) return; stop(); cropEditor.open({ asset: state.visual, time: state.start + state.cursor, crop: state.crop, ...frameDimensions() }); };
@@ -330,6 +343,8 @@ $('export').onclick = async () => {
     $('download-visual').href = job.files[0].url; $('download-audio').hidden = !job.files[1];
     if (job.files[1]) $('download-audio').href = job.files[1].url; else $('download-audio').removeAttribute('href');
     const [visualBlob, audioBlob = null] = await Promise.all(job.files.map(async file => { const response = await fetch(file.url); if (!response.ok) throw Error('No se pudo preparar la descarga.'); return response.blob(); }));
+    const stats = webpAnimationStats(await visualBlob.arrayBuffer());
+    $('result-description').textContent = `${stats.frames ? `Animado · ${stats.fps} fps · ${(stats.durationMs / 1000).toFixed(2)} s` : 'Imagen fija'} · ${Math.round(visualBlob.size / 1024)} KiB. Guárdalo e impórtalo en WhatsApp Web.`;
     const previous = $('download-package').getAttribute('href'); if (previous?.startsWith('blob:')) URL.revokeObjectURL(previous);
     $('download-package').href = URL.createObjectURL(await createPackage(visualBlob, audioBlob));
     $('output-directory').textContent = job.directory || ''; $('output-directory').hidden = !job.directory; $('result').hidden = false;

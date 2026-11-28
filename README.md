@@ -16,7 +16,7 @@ El envío se hace con un marcador en **WhatsApp Web desde una computadora**. No 
 
 **En Windows:** [descarga el ZIP de la última versión](https://github.com/robleflow/StickFlow/releases/latest), extrae **la carpeta completa** y abre **StickFlow.exe**. No muevas el ejecutable fuera de la carpeta: utiliza las herramientas incluidas. El portable abre el editor en tu navegador y convierte los archivos en tu equipo. El ejecutable no está firmado digitalmente.
 
-1. **Carga una imagen o un video.** Decide si quieres incluir sonido: usa el del video, sustitúyelo por otro archivo o desactívalo.
+1. **Arrastra una imagen o un video sobre el editor, o elígelo con el botón.** Decide si quieres incluir sonido: usa el del video, sustitúyelo por otro archivo o desactívalo.
 2. **Edita.** Selecciona hasta 10 segundos, recorta el encuadre y, si quieres, añade texto.
 3. **Crea y guarda.** Pulsa **Crear sticker** y después **Guardar mi sticker**. Obtendrás un archivo .stickflow con el visual y el audio, cuando lo hayas incluido.
 4. **Importa y envía.** Sigue **Cómo enviarlo a WhatsApp** dentro del editor.
@@ -55,6 +55,12 @@ El marcador usa módulos internos de WhatsApp Web. **Es un método experimental,
 ## Nombre del paquete y autor
 
 Los nuevos WebP incluyen «Hecho con StickFlow» como nombre del paquete y «robleflow · github.com/robleflow/StickFlow» como autor y referencia al repositorio. Se guardan en metadatos EXIF, sin tapar el visual. La presentación depende del cliente de WhatsApp y el enlace no se garantiza pulsable. Los paquetes antiguos deben volver a generarse para incluirlos.
+
+## Fluidez y tamaño
+
+La exportación prioriza 15 fps y reduce primero calidad y detalle para ajustarse al tamaño permitido. El lienzo final sigue siendo de 512 × 512 px y el texto se aplica después de ajustar el detalle del visual. Si no cabe, pide un tramo más corto en lugar de reducir silenciosamente a 5 fps. El resultado muestra los fps medidos del archivo; la fluidez también depende del video original.
+
+Puedes arrastrar una imagen, video o audio sobre el editor, incluida la vista previa. Un aviso indica dónde soltarlo. Se admite un visual y un audio juntos; también puedes sustituir los archivos cargados.
 
 ## Avance, cancelación y reintento
 

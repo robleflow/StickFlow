@@ -1,4 +1,4 @@
-import { alignWebpDuration, cropFilter, exportPlan, decodeTextOverlay, visualFilterArgs } from './media-utils.js';
+import { alignWebpDuration, cropFilter, exportPlan, decodeTextOverlay, visualFilterArgs, ANIMATION_PROFILES, animationFilter, webpAnimationStats } from './media-utils.js';
 import { addStickerMetadata } from './sticker-metadata.js';
 import { withDeadline, phaseProgress } from './conversion-control.js';
 
@@ -103,16 +103,19 @@ async function convert(config, job) {
     let visualData;
     job.message = 'Preparando la imagen del sticker…';
     if (visual.kind === 'video') {
-      const profiles = [[15, 55], [15, 30], [10, 20], [5, 10]];
-      for (const [index, [fps, quality]] of profiles.entries()) {
+      const profiles = ANIMATION_PROFILES;
+      for (const [index, profile] of profiles.entries()) {
+        const { fps, quality, detail } = profile;
         job.phase = 'video'; job.attempt = index + 1; job.attempts = profiles.length; job.progress = 0;
-        job.message = `Convirtiendo video · intento ${job.attempt} de ${profiles.length}`;
-        await exec(ff, ['-ss', format(start), '-i', visual.filePath, ...visualFilterArgs(`fps=${fps}:start_time=0,${outputFilter}`, overlayPath), '-t', format(duration), '-c:v', 'libwebp', '-lossless', '0', '-q:v', String(quality), '-loop', '0', '-an', output], job, duration);
+        job.message = `Convirtiendo a ${fps} fps · intento ${job.attempt} de ${profiles.length}`;
+        job.detail = detail;
+        await exec(ff, ['-ss', format(start), '-i', visual.filePath, ...visualFilterArgs(animationFilter(outputFilter, profile), overlayPath), '-t', format(duration), '-c:v', 'libwebp', '-lossless', '0', '-q:v', String(quality), '-loop', '0', '-an', output], job, duration);
         visualData = addStickerMetadata(await workerCall(ff, () => ff.readFile(output), signal));
         if (visualData.length <= 512000) break;
       }
-      if (visualData.length > 512000) throw Error('Este tramo tiene demasiado detalle. Selecciona menos segundos para que quepa en un sticker.');
+      if (visualData.length > 512000) throw Error('No cabe manteniendo la fluidez. Selecciona menos segundos para conservar el movimiento.');
       visualData = alignWebpDuration(visualData, Math.round(duration * 1000));
+      job.fps = webpAnimationStats(visualData).fps;
     } else {
       for (const [index, quality] of [85, 60, 35, 10].entries()) {
         job.phase = 'image'; job.attempt = index + 1; job.attempts = 4; job.progress = null;
