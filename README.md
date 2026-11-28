@@ -56,6 +56,12 @@ El marcador usa módulos internos de WhatsApp Web. **Es un método experimental,
 
 Los nuevos WebP incluyen «Hecho con StickFlow» como nombre del paquete y «robleflow · github.com/robleflow/StickFlow» como autor y referencia al repositorio. Se guardan en metadatos EXIF, sin tapar el visual. La presentación depende del cliente de WhatsApp y el enlace no se garantiza pulsable. Los paquetes antiguos deben volver a generarse para incluirlos.
 
+## Avance, cancelación y reintento
+
+La web muestra la etapa, el intento de compresión, su progreso cuando el motor lo informa y el tiempo transcurrido. Un video puede requerir varios intentos para caber en el tamaño permitido; el porcentaje corresponde a la etapa actual.
+
+Mientras convierte, puedes pulsar **Cancelar**. Se conservan los archivos originales y los ajustes para volver a intentarlo sin recargar. Si el motor deja de responder, la ejecución tiene un plazo máximo y se reinicia para el siguiente intento. La cancelación desde el editor se ofrece en la versión web.
+
 ## Privacidad y límites
 
 Los archivos multimedia se procesan en tu equipo: dentro del navegador en la versión web, o en el servidor local del portable. No se envían a un servicio de conversión. Al pulsar enviar en el marcador, el sticker se sube a WhatsApp para enviarlo al chat elegido.

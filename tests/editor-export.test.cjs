@@ -2,7 +2,8 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
 
-function editor() {
+function editor({ pending = false } = {}) {
+  let cancelled = false;
   const elements = new Map(), requests = [];
   let drawFailure = false;
   function node(tag = 'div') {
@@ -19,14 +20,16 @@ function editor() {
   const get = id => { if (!elements.has(id)) elements.set(id, node()); return elements.get(id); };
   Object.assign(get('preview-video'), { videoWidth: 128, videoHeight: 96, readyState: 2 });
   const fetch = async (url, options) => {
-    if (url === '/api/export') { requests.push(JSON.parse(options.body)); return { ok: true, json: async () => ({ status: 'done', files: [{ url: '/visual.webp' }] }) }; }
+    if (url === '/api/export') { requests.push(JSON.parse(options.body)); return { ok: true, json: async () => pending && requests.length === 1 ? { id: 'job-1', status: 'working' } : { status: 'done', files: [{ url: '/visual.webp' }] } }; }
+    if (url === '/api/cancel/job-1') { cancelled = true; return { ok: true, json: async () => ({ status: 'cancelled' }) }; }
+    if (url === '/api/job/job-1') return { ok: true, json: async () => ({ status: cancelled ? 'cancelled' : 'working' }) };
     return { ok: true, text: async () => 'javascript:void(0)', blob: async () => new Blob(['visual']) };
   };
   const context = vm.createContext({
     document: { getElementById: get, createElement: node, querySelectorAll: () => [], querySelector: () => get('export-copy'), addEventListener() {} },
     TextEditor: class { setEnabled() {} export() { return null; } }, CropEditor: class {}, ResizeObserver: class { observe() {} },
     fetch, createPackage: async () => new Blob(['package']), URL: { createObjectURL: () => 'blob:test', revokeObjectURL() {} }, Blob, URLSearchParams,
-    location: { search: '' }, addEventListener() {}, requestAnimationFrame() {}, setTimeout, navigator: {}
+    location: { search: '' }, addEventListener() {}, requestAnimationFrame() {}, setTimeout, setInterval, clearInterval, Date, navigator: {}
   });
   const source = fs.readFileSync(path.join(__dirname, '../editor/editor.js'), 'utf8').replace(/^import .*;\r?\n/gm, '');
   vm.runInContext(source, context);
@@ -53,4 +56,19 @@ test('un fallo al preparar la vista previa muestra el error y recupera los contr
   assert.equal(app.get('export').disabled, false);
   assert.equal(app.get('status-title').textContent, 'No se pudo crear el sticker');
   assert.equal(app.get('status').textContent, 'Fallo de vista previa');
+});
+
+test('cancelar desde el editor recupera los controles y permite exportar de nuevo', async () => {
+  const app = editor({ pending: true });
+  const pending = app.get('export').onclick();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(app.get('cancel-export').hidden, false);
+  assert.equal(app.get('export-progress').hidden, false);
+  await app.get('cancel-export').onclick(); await pending;
+  assert.equal(app.get('export').disabled, false);
+  assert.equal(app.get('cancel-export').hidden, true);
+  assert.equal(app.get('status-title').textContent, 'Conversión cancelada');
+  await app.get('export').onclick();
+  assert.equal(app.get('status-title').textContent, 'Tu sticker está listo');
+  assert.equal(app.get('result').hidden, false);
 });

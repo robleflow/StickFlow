@@ -4,7 +4,7 @@ import { createPackage } from './media-utils.js';
 import { TextEditor } from './text-editor.js';
 import { CropEditor } from './crop-editor.js';
 const $ = id => document.getElementById(id);
-const state = { visual: null, audio: null, soundEnabled: false, crop: null, start: 0, audioStart: 0, duration: 10, cursor: 0, playing: false, exporting: false, uploading: 0, zoom: 1, waves: new Map(), thumbs: new Map(), fallback: new Set() };
+const state = { visual: null, audio: null, soundEnabled: false, crop: null, start: 0, audioStart: 0, duration: 10, cursor: 0, playing: false, exporting: false, exportJob: null, cancelRequested: false, uploading: 0, zoom: 1, waves: new Map(), thumbs: new Map(), fallback: new Set() };
 const video = $('preview-video'), sound = $('preview-audio');
 const textEditor = new TextEditor(() => { $('result').hidden = true; });
 new ResizeObserver(() => { const stage = $('preview-stage'), side = Math.min(stage.clientWidth, stage.clientHeight); Object.assign($('text-overlay').style, { width: side + 'px', height: side + 'px' }); }).observe($('preview-stage'));
@@ -94,6 +94,10 @@ function renderSummary() {
   $('audio-range').textContent = effectiveAudio() ? `${fmt(audioOffset())} — ${fmt(audioOffset() + state.duration)}` : 'Sin audio';
   $('play').disabled = !canPreview() || state.exporting; $('restart').disabled = !state.visual;
   $('export').disabled = !canExport() || state.exporting || state.uploading > 0;
+  $('export-progress').hidden = !state.exporting;
+  $('cancel-export').hidden = !state.exporting || globalThis.STICKFLOW_MODE === 'server';
+  $('cancel-export').disabled = state.cancelRequested;
+  $('cancel-export').textContent = state.cancelRequested ? 'Cancelando…' : 'Cancelar';
   $('pick-visual').disabled = state.exporting;
   $('pick-audio').disabled = state.exporting;
   $('original-audio').disabled = state.exporting;
@@ -301,12 +305,27 @@ video.addEventListener('error', () => {
 });
 $('export').onclick = async () => {
   if (!canExport() || state.exporting || state.uploading > 0) return;
+  let timer, currentJob = null;
+  const began = Date.now();
+  const progress = () => {
+    const elapsed = Math.floor((Date.now() - began) / 1000), value = currentJob?.progress;
+    if (Number.isFinite(value)) $('conversion-progress').value = value;
+    else $('conversion-progress').removeAttribute('value');
+    $('conversion-detail').textContent = `${Number.isFinite(value) ? Math.round(value * 100) + '% de esta etapa · ' : ''}${elapsed} s transcurridos${elapsed >= 30 && globalThis.STICKFLOW_MODE !== 'server' ? ' · Puedes cancelar y reintentar.' : ''}`;
+  };
   try {
-    stop(); state.exporting = true;
+    stop(); state.exporting = true; state.cancelRequested = false; state.exportJob = null;
     $('export').textContent = 'Creando sticker…'; message('Creando tu sticker', 'Preparando el sticker.');
     renderSummary(); $('result').hidden = true;
+    progress(); timer = setInterval(progress, 1000);
     let job = await post('/api/export', { visual: state.visual.id, audio: state.soundEnabled ? state.audio?.id : undefined, includeAudio: state.soundEnabled, visualStart: state.start, audioStart: audioOffset(), duration: state.visual.kind === 'image' && !state.soundEnabled ? 1 : state.duration, crop: state.crop, textOverlay: textEditor.export() });
-    while (job.status === 'working') { await new Promise(resolve => setTimeout(resolve, 800)); job = await api('/api/job/' + job.id); if (job.message) message('Creando tu sticker', job.message); }
+    state.exportJob = job.id; currentJob = job;
+    if (state.cancelRequested && job.status === 'working') await post('/api/cancel/' + job.id, {});
+    while (job.status === 'working') {
+      await new Promise(resolve => setTimeout(resolve, 500)); job = await api('/api/job/' + job.id); currentJob = job;
+      if (job.message) message('Creando tu sticker', job.message); progress();
+    }
+    if (job.status === 'cancelled' || state.cancelRequested) { message('Conversión cancelada', 'Tus archivos y ajustes se conservan. Puedes volver a crear el sticker.'); return; }
     if (job.status !== 'done') throw Error(job.error);
     $('download-visual').href = job.files[0].url; $('download-audio').hidden = !job.files[1];
     if (job.files[1]) $('download-audio').href = job.files[1].url; else $('download-audio').removeAttribute('href');
@@ -317,7 +336,13 @@ $('export').onclick = async () => {
     message('Tu sticker está listo', 'Guarda el paquete y ábrelo desde el marcador de StickFlow en WhatsApp Web.');
     $('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   } catch (error) { message('No se pudo crear el sticker', error.message, true); }
-  finally { state.exporting = false; $('export').textContent = 'Crear sticker'; renderSummary(); }
+  finally { clearInterval(timer); state.exporting = false; state.exportJob = null; state.cancelRequested = false; $('export').textContent = 'Crear sticker'; renderSummary(); }
+};
+$('cancel-export').onclick = async () => {
+  if (!state.exporting || state.cancelRequested) return;
+  state.cancelRequested = true; renderSummary();
+  try { if (state.exportJob) await post('/api/cancel/' + state.exportJob, {}); }
+  catch (error) { state.cancelRequested = false; renderSummary(); message('No se pudo cancelar', error.message, true); }
 };
 document.addEventListener('keydown', event => { if (event.code === 'Space' && !['INPUT', 'BUTTON', 'A', 'TEXTAREA'].includes(document.activeElement.tagName) && !event.repeat && canPreview()) { event.preventDefault(); $('play').click(); } });
 addEventListener('stickflow-progress', event => message('Preparando StickFlow', event.detail));
