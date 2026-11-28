@@ -42,13 +42,19 @@ El [tutorial interactivo](https://robleflow.github.io/StickFlow/tutorial/) permi
 Crear el archivo y enviarlo son pasos distintos. Abre **Cómo enviarlo a WhatsApp** en StickFlow:
 
 1. **Instala el marcador una sola vez.** Arrastra el **botón violeta «StickFlow»**, rotulado **ARRASTRA ESTE BOTÓN**, hasta la barra de favoritos del navegador. Activa esa barra desde el menú de favoritos si está oculta.
+**Sin barra de favoritos:** guarda la página como favorito StickFlow desde el menú, pulsa «Copiar código del marcador» en el editor, edita el favorito y sustituye su dirección por el código. Ejecuta el favorito desde el menú estando en WhatsApp Web. No necesitas mostrar la barra.
+
 2. **Abre WhatsApp Web y el chat correcto.** Pulsa el favorito **StickFlow**. Si no detecta el chat, abre un momento el selector de stickers del chat y reintenta.
 3. **Importa tu paquete .stickflow.** No necesitas seleccionar el WebP y el audio por separado.
 4. **Comprueba el chat y pulsa «Enviar al chat activo».** Importar el paquete no lo envía automáticamente.
 
-**Para actualizar el marcador:** el favorito guarda una copia del código y no se actualiza solo. En el editor, abre **Cómo enviarlo → Copiar el código o actualizar un marcador existente**. Copia el código y sustituye la dirección del favorito guardado. Después recarga WhatsApp Web y ábrelo de nuevo.
+**Para actualizar el marcador:** el favorito guarda una copia del código y no se actualiza solo. En el editor, abre **Cómo enviarlo → Sin barra de favoritos**. Copia el código y sustituye la dirección del favorito guardado. Después recarga WhatsApp Web y ábrelo de nuevo.
 
 El marcador usa módulos internos de WhatsApp Web. **Es un método experimental, no oficial**, y puede necesitar actualizaciones cuando WhatsApp cambia. El soporte y la reproducción de stickers con sonido pueden variar según el cliente de WhatsApp. StickFlow no pertenece a Meta ni está afiliado a WhatsApp.
+
+## Nombre del paquete y autor
+
+Los nuevos WebP incluyen «Hecho con StickFlow» como nombre del paquete y «robleflow · github.com/robleflow/StickFlow» como autor y referencia al repositorio. Se guardan en metadatos EXIF, sin tapar el visual. La presentación depende del cliente de WhatsApp y el enlace no se garantiza pulsable. Los paquetes antiguos deben volver a generarse para incluirlos.
 
 ## Privacidad y límites
 

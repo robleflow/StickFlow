@@ -1,4 +1,5 @@
 import { alignWebpDuration, cropFilter, exportPlan, decodeTextOverlay, visualFilterArgs } from './media-utils.js';
+import { addStickerMetadata } from './sticker-metadata.js';
 
 const realFetch = globalThis.fetch.bind(globalThis);
 const isBrowser = globalThis.STICKFLOW_MODE !== 'server';
@@ -9,7 +10,7 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), { status
 const notify = text => dispatchEvent(new CustomEvent('stickflow-progress', { detail: text }));
 const queue = fn => { const next = serial.then(fn, fn); serial = next.catch(() => {}); return next; };
 const format = n => String(Math.floor(n * 1000000) / 1000000);
-const filter = 'scale=512:512:force_original_aspect_ratio=decrease,format=rgba,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,setsar=1';
+const filter = 'scale=512:512:force_original_aspect_ratio=decrease,format=rgba,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,setsar=1,format=yuva420p';
 
 async function engine() {
   if (!enginePromise) enginePromise = (async () => {
@@ -74,7 +75,7 @@ async function convert(config, job) {
       for (const [fps, quality] of [[15, 70], [15, 40], [15, 15], [10, 20], [5, 10]]) {
         job.message = 'Convirtiendo el video. Puede tardar un poco…';
         await exec(ff, ['-ss', format(start), '-i', visual.filePath, ...visualFilterArgs(`fps=${fps}:start_time=0,${outputFilter}`, overlayPath), '-t', format(duration), '-c:v', 'libwebp', '-lossless', '0', '-q:v', String(quality), '-loop', '0', '-an', output]);
-        visualData = await ff.readFile(output);
+        visualData = addStickerMetadata(await ff.readFile(output));
         if (visualData.length <= 512000) break;
       }
       if (visualData.length > 512000) throw Error('Este tramo tiene demasiado detalle. Selecciona menos segundos para que quepa en un sticker.');
@@ -82,7 +83,7 @@ async function convert(config, job) {
     } else {
       for (const quality of [85, 60, 35, 10]) {
         await exec(ff, ['-i', visual.filePath, ...visualFilterArgs(outputFilter, overlayPath), '-frames:v', '1', '-c:v', 'libwebp', '-lossless', '0', '-q:v', String(quality), '-an', output]);
-        visualData = await ff.readFile(output); if (visualData.length <= 102400) break;
+        visualData = addStickerMetadata(await ff.readFile(output)); if (visualData.length <= 102400) break;
       }
       if (visualData.length > 102400) throw Error('La imagen tiene demasiado detalle. Prueba con una imagen más sencilla.');
     }

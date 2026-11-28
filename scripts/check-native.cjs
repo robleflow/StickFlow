@@ -30,6 +30,8 @@ async function freePort() { const s = net.createServer(); await new Promise(r =>
       assert.equal(fs.existsSync(path.join(job.directory, 'audio.ogg')), includeAudio);
       const webp = fs.readFileSync(path.join(job.directory, 'sticker.webp'));
       assert.equal(webp.includes(Buffer.from('ANIM')), visual.kind === 'video');
+      assert(webp.includes(Buffer.from('Hecho con StickFlow')));
+      assert(webp.includes(Buffer.from('github.com/robleflow/StickFlow')));
       // Extraer el último fotograma también comprueba que la capa persiste todo el video.
       let frame = webp;
       if (visual.kind === 'video') {

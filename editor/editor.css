@@ -214,3 +214,5 @@ dialog p { font-size: 14px; color: #BECAE0; line-height: 1.65; }.guide-steps { p
 
 .help-navigation { display: flex; align-items: center; gap: 20px; }.tutorial-link { color: var(--mint); font-size: 14px; }.desktop-note { color: var(--muted); font-size: 14px; margin: -8px 0 20px; }
 @media (max-width: 760px) { .help-navigation { gap: 10px; }.tutorial-link { font-size: 12px; max-width: 85px; text-align: right; }.desktop-note { font-size: 13px; margin-top: 0; } }
+
+.bookmark-methods { display: grid; gap: 16px; margin: 16px 0; }.bookmark-method { border: 1px solid var(--border); border-radius: 12px; padding: 17px; background: var(--bg); }.bookmark-method h3 { margin: 0 0 10px; font-size: 17px; color: var(--text); }.bookmark-method ol { padding-left: 22px; }.bookmark-method ol li { margin: 10px 0; font-size: 14px; color: var(--muted); }.bookmark-method strong { color: var(--text); }.bookmark-compatibility { color: var(--muted); font-size: 13px; }.bookmark-method #bookmark-help { font-size: 13px; margin-top: 12px; }

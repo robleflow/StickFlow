@@ -7,7 +7,8 @@ export function decodeTextOverlay(value) {
   return bytes;
 }
 export function visualFilterArgs(filter, overlayPath = null) {
-  return overlayPath ? ['-i', overlayPath, '-filter_complex', `[0:v:0]${filter}[base];[base][1:v:0]overlay=0:0:format=auto:repeatlast=1,format=bgra[out]`, '-map', '[out]'] : ['-map', '0:v:0', '-vf', filter];
+  const colorFilter = filter + ',format=yuva420p';
+  return overlayPath ? ['-i', overlayPath, '-filter_complex', `[0:v:0]${filter}[base];[base][1:v:0]overlay=0:0:format=auto:repeatlast=1,format=yuva420p[out]`, '-map', '[out]'] : ['-map', '0:v:0', '-vf', colorFilter];
 }
 export function exportPlan(config, visual, externalAudio = null) {
   if (!visual || !['image', 'video'].includes(visual.kind)) throw Error('Selecciona una imagen o un video.');

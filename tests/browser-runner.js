@@ -10,12 +10,14 @@ try {
   const image = await upload('still.png', 'image/png'); log('OK: lectura de imagen con FFmpeg WebAssembly.');
   const audio = await upload('other.wav', 'audio/wav'); log('OK: lectura de audio.');
   const video = await upload('sample.mp4', 'video/mp4'); log('OK: lectura de video.');
+  const portrait = await upload('color-portrait.mp4', 'video/mp4');
   const wave = await api('/api/wave/' + audio.id); check(wave.length === 500 && Math.max(...wave) > 0.5, 'Waveform incompleto o filtrado');
   const thumbs = await backendFetch('/api/thumbs/' + video.id); check(thumbs.ok && (await thumbs.blob()).size > 0, 'Miniaturas no disponibles'); log('OK: forma de onda y miniaturas.');
   const textCanvas = document.createElement('canvas'); textCanvas.width = textCanvas.height = 512;
   const textContext = textCanvas.getContext('2d'); textContext.fillStyle = '#ffffff'; textContext.fillRect(320, 320, 100, 80); textContext.fillStyle = '#000000'; textContext.font = '24px Arial, Helvetica, sans-serif'; textContext.fillText('Hola', 330, 380);
   const textOverlay = textCanvas.toDataURL('image/png').split(',')[1];
   for (const config of [
+    { visual: portrait.id, includeAudio: false, visualStart: 0, duration: 0.4, crop: { x: 0.08, y: 0.03, width: 0.883, height: 0.589 }, checkColor: true },
     { visual: image.id, includeAudio: false, visualStart: 0, duration: 1 },
     { visual: video.id, includeAudio: false, visualStart: 0.3, duration: 0.8 },
     { visual: image.id, audio: audio.id, visualStart: 0, audioStart: 0.2, duration: 0.8 },
@@ -37,9 +39,9 @@ try {
     } else check(job.includeAudio === false, 'El resultado sin sonido debe declararlo');
     let total = 0;
     for (let offset = 12; offset + 8 <= visualBytes.length;) { const size = new DataView(visualBytes.buffer).getUint32(offset + 4, true); if (String.fromCharCode(...visualBytes.slice(offset, offset + 4)) === 'ANMF') total += visualBytes[offset + 20] + visualBytes[offset + 21] * 256 + visualBytes[offset + 22] * 65536; offset += 8 + size + size % 2; }
-    if (config.visual === video.id) check(total === 800, 'Duracion WebP incorrecta: ' + total);
-    check(visualBytes.length <= (config.visual === video.id ? 512000 : 102400), 'Sticker demasiado grande');
-    if (config.crop) {
+    if (config.visual === video.id || config.visual === portrait.id) check(total === Math.round(config.duration * 1000), 'Duracion WebP incorrecta: ' + total);
+    check(visualBytes.length <= ([video.id, portrait.id].includes(config.visual) ? 512000 : 102400), 'Sticker demasiado grande');
+    if (config.crop && !config.checkColor) {
       let frame = visualBytes;
       for (let offset = 12; offset + 8 <= frame.length;) {
         const size = new DataView(frame.buffer, frame.byteOffset, frame.byteLength).getUint32(offset + 4, true);
@@ -56,6 +58,8 @@ try {
       const [red, green, blue] = ctx.getImageData(0, 0, 1, 1).data;
       check(blue > 180 && red < 65, 'El encuadre no corresponde a la mitad azul: ' + [red, green, blue]);
     }
+    check(new TextDecoder().decode(visualBytes).includes('Hecho con StickFlow'), 'Faltan metadatos de paquete');
+    if (config.checkColor) { const bitmap = await createImageBitmap(new Blob([visualBytes], {type:'image/webp'})); const canvas = document.createElement('canvas'); canvas.width = canvas.height = 512; const ctx = canvas.getContext('2d'); ctx.drawImage(bitmap, 0, 0); bitmap.close(); const rgba = ctx.getImageData(0, 0, 512, 512).data; let colored = 0; for (let i=0;i<rgba.length;i+=4) if (Math.max(rgba[i],rgba[i+1],rgba[i+2])-Math.min(rgba[i],rgba[i+1],rgba[i+2])>20) colored++; check(colored > 10000, 'El video recortado perdió el color'); log('OK: color del video recortado verificado por el navegador.'); }
     const textBitmap = await createImageBitmap(new Blob([visualBytes], { type: 'image/webp' }));
     const pixelCanvas = document.createElement('canvas'); pixelCanvas.width = pixelCanvas.height = 1;
     const pixelContext = pixelCanvas.getContext('2d'); pixelContext.drawImage(textBitmap, 350, 340, 1, 1, 0, 0, 1, 1); textBitmap.close();

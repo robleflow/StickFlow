@@ -171,7 +171,7 @@ try {
     $webp = Join-Path $out 'sticker.webp'
     $ogg = Join-Path $out 'audio.ogg'
     $cropBox = $null
-    $filter = 'scale=512:512:force_original_aspect_ratio=decrease,format=rgba,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,setsar=1'
+    $filter = 'scale=512:512:force_original_aspect_ratio=decrease,format=rgba,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,setsar=1,format=yuva420p'
     if ($Crop) {
         $cropBox = $Crop | ConvertFrom-Json
         foreach ($key in @('x', 'y', 'width', 'height')) {
@@ -182,23 +182,23 @@ try {
         $filter = 'crop=iw*' + (Number $cropBox.width) + ':ih*' + (Number $cropBox.height) + ':iw*' + (Number $cropBox.x) + ':ih*' + (Number $cropBox.y) + ':exact=1,' + $filter
     }
     function Visual-FilterArgs([string]$Chain) {
-        if ($TextOverlay) { return @('-i', $TextOverlay, '-filter_complex', ('[0:v:0]' + $Chain + '[base];[base][1:v:0]overlay=0:0:format=auto:repeatlast=1,format=bgra[out]'), '-map', '[out]') }
+        if ($TextOverlay) { return @('-i', $TextOverlay, '-filter_complex', ('[0:v:0]' + $Chain + '[base];[base][1:v:0]overlay=0:0:format=auto:repeatlast=1,format=yuva420p[out]'), '-map', '[out]') }
         return @('-map', '0:v:0', '-vf', $Chain)
     }
     if ($isVideo) {
         foreach ($profile in @(@(15, 75), @(15, 50), @(15, 30), @(15, 15), @(10, 25), @(10, 10), @(5, 10))) {
             Write-Host ('Convirtiendo video: ' + $profile[0] + ' fps, calidad ' + $profile[1] + '...')
             Invoke-FFmpeg (@('-y', '-ss', (Number $visualOffset), '-i', $visual) + (Visual-FilterArgs ('fps=' + $profile[0] + ':start_time=0,' + $filter)) + @('-t', (Number $target), '-c:v', 'libwebp', '-lossless', '0', '-q:v', ([string]$profile[1]), '-loop', '0', '-an', $webp))
-            if ((Get-Item -LiteralPath $webp).Length -le 512000) { break }
+            if ((Get-Item -LiteralPath $webp).Length -le 511000) { break }
         }
-        if ((Get-Item -LiteralPath $webp).Length -gt 512000) { throw 'El WebP supera 500 KiB. Usa un tramo mas corto o una escena mas simple.' }
+        if ((Get-Item -LiteralPath $webp).Length -gt 511000) { throw 'El WebP supera 500 KiB. Usa un tramo mas corto o una escena mas simple.' }
         Align-WebpDuration $webp ([int][Math]::Round($target * 1000))
     } else {
         foreach ($quality in 85, 65, 45, 25, 10) {
             Invoke-FFmpeg (@('-y', '-i', $visual) + (Visual-FilterArgs $filter) + @('-frames:v', '1', '-c:v', 'libwebp', '-lossless', '0', '-q:v', ([string]$quality), '-an', $webp))
-            if ((Get-Item -LiteralPath $webp).Length -le 102400) { break }
+            if ((Get-Item -LiteralPath $webp).Length -le 101400) { break }
         }
-        if ((Get-Item -LiteralPath $webp).Length -gt 102400) { throw 'La imagen sigue superando 100 KiB.' }
+        if ((Get-Item -LiteralPath $webp).Length -gt 101400) { throw 'La imagen sigue superando 100 KiB.' }
     }
     if ($includeAudio) {
         Write-Host 'Convirtiendo audio Opus mono a 48 kHz...'

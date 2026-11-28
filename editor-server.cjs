@@ -69,7 +69,7 @@ const server = http.createServer(async (req, res) => {
     if (req.headers.origin && req.headers.origin !== origin) return json(res, 403, { error: 'Origen no valido.' });
     const url = new URL(req.url, origin), parts = url.pathname.split('/').filter(Boolean);
     if (req.method === 'POST' && req.headers['x-sticker-local'] !== '1') return json(res, 403, { error: 'Peticion no autorizada.' });
-    if (url.pathname === '/api/health') return json(res, 200, { app: 'stickflow', version: 3, release: '0.4.0' });
+    if (url.pathname === '/api/health') return json(res, 200, { app: 'stickflow', version: 3, release: '0.4.1' });
     if (url.pathname === '/runtime-config.js') { res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' }); res.end("globalThis.STICKFLOW_MODE = 'server';"); return; }
     if (parts[0] === 'assets' && parts.length === 2 && ['stickflow-mark.svg', 'stickflow-logo.svg', 'stickflow-logo-light.svg', 'stickflow-mark-256.png', 'stickflow-mark-512.png', 'stickflow.ico'].includes(parts[1])) return await serve(req, res, path.join(root, 'editor/assets', parts[1]));
     if (url.pathname === '/tutorial') { res.writeHead(302, { Location: '/tutorial/' }); res.end(); return; }
@@ -123,6 +123,7 @@ const server = http.createServer(async (req, res) => {
       const config = await body(req), visual = assets.get(config.visual), audio = config.audio ? assets.get(config.audio) : null;
       if (!visual || visual.kind === 'audio') throw Error('Selecciona una imagen o video.');
       if (config.audio && !audio) throw Error('Audio no encontrado.');
+      const { addStickerMetadata } = await import('./editor/sticker-metadata.js');
       const { exportPlan, decodeTextOverlay } = await import('./editor/media-utils.js');
       const overlay = decodeTextOverlay(config.textOverlay);
       const { start, audioStart, duration, crop, includeAudio, mode } = exportPlan(config, visual, audio);
@@ -136,12 +137,12 @@ const server = http.createServer(async (req, res) => {
       const overlayPath = overlay ? path.join(cache, jobId + '-text.png') : null;
       if (overlay) { await fsp.writeFile(overlayPath, overlay); args.push('-TextOverlay', overlayPath); }
       args.push(visual.path); if (includeAudio && audio) args.push(audio.path);
-      run('powershell.exe', args).then(() => { job.status = 'done'; job.files = (includeAudio ? ['sticker.webp', 'audio.ogg'] : ['sticker.webp']).map(name => ({ name, url: `/download/${jobId}/${name}` })); job.directory = directory; }).catch(error => { job.status = 'error'; job.error = error.message; }).finally(() => { if (overlayPath) fsp.unlink(overlayPath).catch(() => {}); });
+      run('powershell.exe', args).then(async () => { const webpPath = path.join(directory, 'sticker.webp'); const branded = addStickerMetadata(await fsp.readFile(webpPath)); if (branded.length > (visual.kind === 'video' ? 512000 : 102400)) throw Error('El sticker supera el tamaño máximo. Elige un tramo más corto.'); await fsp.writeFile(webpPath, branded); job.status = 'done'; job.files = (includeAudio ? ['sticker.webp', 'audio.ogg'] : ['sticker.webp']).map(name => ({ name, url: `/download/${jobId}/${name}` })); job.directory = directory; }).catch(error => { job.status = 'error'; job.error = error.message; }).finally(() => { if (overlayPath) fsp.unlink(overlayPath).catch(() => {}); });
       return json(res, 202, job);
     }
     if (parts[0] === 'api' && parts[1] === 'job') { const job = jobs.get(parts[2]); return json(res, job ? 200 : 404, job || { error: 'Exportacion no encontrada.' }); }
     if (parts[0] === 'download' && jobs.get(parts[1])?.status === 'done' && jobs.get(parts[1]).files.some(file => file.name === parts[2])) return await serve(req, res, path.join(outputRoot, parts[1], parts[2]), parts[2]);
-    const staticFiles = { '/': 'editor/index.html', '/editor.css': 'editor/editor.css', '/editor.js': 'editor/editor.js', '/bridge.js': 'editor/bridge.js', '/text-editor.js': 'editor/text-editor.js', '/crop-editor.js': 'editor/crop-editor.js', '/media-utils.js': 'editor/media-utils.js', '/favicon.svg': 'editor/favicon.svg', '/marcador': 'sound-sticker-marcador.txt', '/marcador.txt': 'sound-sticker-marcador.txt' };
+    const staticFiles = { '/': 'editor/index.html', '/editor.css': 'editor/editor.css', '/editor.js': 'editor/editor.js', '/bridge.js': 'editor/bridge.js', '/text-editor.js': 'editor/text-editor.js', '/crop-editor.js': 'editor/crop-editor.js', '/media-utils.js': 'editor/media-utils.js', '/sticker-metadata.js': 'editor/sticker-metadata.js', '/favicon.svg': 'editor/favicon.svg', '/marcador': 'sound-sticker-marcador.txt', '/marcador.txt': 'sound-sticker-marcador.txt' };
     if (staticFiles[url.pathname]) return await serve(req, res, path.join(root, staticFiles[url.pathname]));
     json(res, 404, { error: 'No encontrado.' });
   } catch (error) { if (!res.headersSent && !res.destroyed) json(res, 400, { error: error.message }); else if (!res.destroyed) res.end(); }

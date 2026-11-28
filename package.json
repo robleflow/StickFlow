@@ -1,6 +1,6 @@
 {
   "name": "stickflow",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "description": "Crea stickers con audio con una linea de tiempo visual, en web o Windows.",
   "license": "UNLICENSED",
