@@ -107,13 +107,13 @@ async function convert(config, job) {
       for (const [index, profile] of profiles.entries()) {
         const { fps, quality, detail } = profile;
         job.phase = 'video'; job.attempt = index + 1; job.attempts = profiles.length; job.progress = 0;
-        job.message = `Convirtiendo a ${fps} fps · intento ${job.attempt} de ${profiles.length}`;
+        job.message = `${detail < 256 ? 'Compresión intensa' : 'Convirtiendo a ' + fps + ' fps'} · intento ${job.attempt} de ${profiles.length}`;
         job.detail = detail;
         await exec(ff, ['-ss', format(start), '-i', visual.filePath, ...visualFilterArgs(animationFilter(outputFilter, profile), overlayPath), '-t', format(duration), '-c:v', 'libwebp', '-lossless', '0', '-q:v', String(quality), '-loop', '0', '-an', output], job, duration);
         visualData = addStickerMetadata(await workerCall(ff, () => ff.readFile(output), signal));
         if (visualData.length <= 512000) break;
       }
-      if (visualData.length > 512000) throw Error('No cabe manteniendo la fluidez. Selecciona menos segundos para conservar el movimiento.');
+      if (visualData.length > 512000) throw Error('El archivo supera el límite de 500 KiB del sticker incluso con compresión máxima. No se ha recortado tu selección.');
       visualData = alignWebpDuration(visualData, Math.round(duration * 1000));
       job.fps = webpAnimationStats(visualData).fps;
     } else {

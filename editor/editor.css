@@ -137,8 +137,10 @@ input[type=range] { accent-color: var(--mint); cursor: pointer; }
 .handle:after { content: ''; width: 2px; height: 20px; border-radius: 2px; background: #39265F; box-shadow: 3px 0 #39265F; }
 .handle.left { left: -2px; }.handle.right { right: -2px; }
 .audio-track .handle { background: var(--audio); }.audio-track .handle:after { background: #14483F; box-shadow: 3px 0 #14483F; }
-.playhead { position: absolute; top: 21px; bottom: 1px; z-index: 3; width: 2px; background: #FFF; box-shadow: 0 0 5px #0008; pointer-events: none; }
-.playhead:before { content: ''; position: absolute; top: -1px; left: -3px; width: 8px; height: 8px; background: #FFF; clip-path: polygon(0 0,100% 0,50% 100%); }
+.playhead { position: absolute; top: 0; height: 23px; z-index: 4; width: 18px; margin-left: -9px; border: 0; padding: 0; background: transparent; cursor: ew-resize; touch-action: none; }
+.playhead:after { content: ''; position: absolute; top: 21px; height: 67px; left: 8px; width: 2px; background: #FFF; box-shadow: 0 0 5px #0008; pointer-events: none; }
+.playhead:before { content: ''; position: absolute; top: 12px; left: 4px; width: 10px; height: 8px; background: #FFF; clip-path: polygon(0 0,100% 0,50% 100%); pointer-events: none; }
+.playhead:hover:before { background: var(--mint); }
 .timeline-foot { display: flex; gap: 20px; align-items: center; margin: 4px 0 0 105px; font-size: 11px; color: var(--muted); }
 .timeline-foot > span { display: flex; align-items: center; gap: 6px; }.timeline-foot > span:last-child { margin-left: auto; }
 .legend { width: 7px; height: 7px; border-radius: 2px; background: var(--mint); display: inline-block; }.audio-legend { background: var(--audio); }

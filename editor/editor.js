@@ -68,6 +68,9 @@ function updatePlayhead() {
     const length = a.kind === 'image' ? 10 : a.duration;
     const offset = type === 'visual' ? state.start : audioOffset();
     head.style.left = `${100 * (offset + state.cursor) / length}%`;
+    head.setAttribute('aria-valuemax', String(state.duration));
+    head.setAttribute('aria-valuenow', state.cursor.toFixed(2));
+    head.setAttribute('aria-valuetext', `${fmt(state.cursor)} de ${fmt(state.duration)}`);
   }
 }
 function renderSummary() {
@@ -137,6 +140,28 @@ function changeSelection(type, mode, delta, initial) {
   normalize(); renderSummary(); seek();
 }
 function wireSelection(type, content, selection, length) {
+  const head = content.querySelector('.playhead');
+  const scrub = clientX => {
+    if (state.exporting) return;
+    stop();
+    const rect = content.getBoundingClientRect(), offset = type === 'visual' ? state.start : audioOffset();
+    state.cursor = clamp((clientX - rect.left) / rect.width * length - offset, 0, state.duration);
+    seek(); renderSummary();
+  };
+  head.addEventListener('pointerdown', event => {
+    if (state.exporting) return;
+    event.preventDefault(); event.stopPropagation(); head.setPointerCapture(event.pointerId);
+    scrub(event.clientX);
+    const move = next => scrub(next.clientX);
+    const done = () => { head.removeEventListener('pointermove', move); head.removeEventListener('pointerup', done); head.removeEventListener('pointercancel', done); };
+    head.addEventListener('pointermove', move); head.addEventListener('pointerup', done); head.addEventListener('pointercancel', done);
+  });
+  head.addEventListener('keydown', event => {
+    if (state.exporting || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault(); stop();
+    state.cursor = event.key === 'Home' ? 0 : event.key === 'End' ? state.duration : clamp(state.cursor + (event.key === 'ArrowRight' ? 1 : -1) * (event.shiftKey ? 1 : 0.05), 0, state.duration);
+    seek(); renderSummary();
+  });
   selection.addEventListener('pointerdown', event => {
     if (state.exporting) return;
     event.preventDefault();
@@ -154,11 +179,8 @@ function wireSelection(type, content, selection, length) {
     changeSelection(type, handle.classList.contains('left') ? 'left' : 'right', (event.key === 'ArrowLeft' ? -1 : 1) * (event.shiftKey ? 1 : 0.05), { offset: type === 'visual' ? state.start : audioOffset(), duration: state.duration });
   });
   content.addEventListener('pointerdown', event => {
-    if (selection.contains(event.target) || state.exporting) return;
-    stop();
-    const time = (event.clientX - content.getBoundingClientRect().left) / content.getBoundingClientRect().width * length;
-    const offset = type === 'visual' ? state.start : audioOffset();
-    state.cursor = clamp(time - offset, 0, state.duration); seek(); renderSummary();
+    if (selection.contains(event.target) || head.contains(event.target) || state.exporting) return;
+    scrub(event.clientX);
   });
 }
 function renderTrack(type) {
@@ -182,7 +204,9 @@ function renderTrack(type) {
   }
   const selection = document.createElement('div'); selection.className = 'track-selection'; selection.setAttribute('aria-label', 'Mover tramo de ' + (type === 'visual' ? 'video' : 'audio'));
   for (const side of ['left', 'right']) { const handle = document.createElement('button'); handle.className = 'handle ' + side; handle.setAttribute('role', 'slider'); handle.setAttribute('aria-label', `${side === 'left' ? 'Inicio' : 'Final'} del ${type === 'visual' ? 'visual' : 'audio'}`); handle.setAttribute('aria-valuemin', '0'); handle.setAttribute('aria-valuemax', String(length)); selection.append(handle); }
-  const head = document.createElement('div'); head.className = 'playhead';
+  const head = document.createElement('button'); head.type = 'button'; head.className = 'playhead';
+  head.title = 'Arrastra el triángulo blanco para recorrer la selección';
+  head.setAttribute('role', 'slider'); head.setAttribute('aria-label', 'Recorrer la selección de ' + (type === 'visual' ? 'video' : 'audio')); head.setAttribute('aria-valuemin', '0');
   content.append(ruler, media, selection, head); wrapper.append(content); wrapper.scrollLeft = scroll;
   wireSelection(type, content, selection, length); renderSummary();
 }
@@ -345,7 +369,7 @@ $('export').onclick = async () => {
     if (job.files[1]) $('download-audio').href = job.files[1].url; else $('download-audio').removeAttribute('href');
     const [visualBlob, audioBlob = null] = await Promise.all(job.files.map(async file => { const response = await fetch(file.url); if (!response.ok) throw Error('No se pudo preparar la descarga.'); return response.blob(); }));
     const stats = webpAnimationStats(await visualBlob.arrayBuffer());
-    $('result-description').textContent = `${stats.frames ? `Animado · ${stats.fps} fps · ${(stats.durationMs / 1000).toFixed(2)} s` : 'Imagen fija'} · ${Math.round(visualBlob.size / 1024)} KiB. Guárdalo e impórtalo en WhatsApp Web.`;
+    $('result-description').textContent = `${stats.frames ? `Animado · ${stats.fps} fps · ${(stats.durationMs / 1000).toFixed(2)} s` : 'Imagen fija'} · ${Math.round(visualBlob.size / 1024)} KiB.${job.detail && job.detail < 256 ? ' Se redujo mucho el detalle para conservar la duración y el movimiento.' : ''} Guárdalo e impórtalo en WhatsApp Web.`;
     const previous = $('download-package').getAttribute('href'); if (previous?.startsWith('blob:')) URL.revokeObjectURL(previous);
     $('download-package').href = URL.createObjectURL(await createPackage(visualBlob, audioBlob));
     $('output-directory').textContent = job.directory || ''; $('output-directory').hidden = !job.directory; $('result').hidden = false;

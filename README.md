@@ -32,6 +32,7 @@ El [tutorial interactivo](https://robleflow.github.io/StickFlow/tutorial/) permi
 | Video | Original o externo | Sticker animado con sonido |
 | Imagen | Audio externo | Sticker fijo con sonido |
 
+- **Cursor de reproducción:** arrastra el triángulo blanco para recorrer la selección sin modificar su inicio o duración. También admite flechas, Inicio y Fin con el cursor enfocado.
 - **Tiempo:** de 0.2 a 10 segundos. Mueve la selección y sus extremos en la línea de tiempo. Una imagen fija sin sonido no necesita duración.
 - **Audio externo:** selecciona su inicio de forma independiente. El tramo visual y el sonoro comienzan juntos en el resultado.
 - **Vista previa y pistas:** permanecen juntas en la zona de edición; la columna se mantiene visible mientras recorres los ajustes en escritorio.
@@ -60,7 +61,7 @@ Los nuevos WebP incluyen «Hecho con StickFlow» como nombre del paquete y «rob
 
 ## Fluidez y tamaño
 
-La exportación prioriza 15 fps y reduce primero calidad, detalle y, en los últimos intentos, variaciones de color para ajustarse al tamaño permitido. El lienzo final sigue siendo de 512 × 512 px y el texto se aplica después de ajustar el detalle y los colores del visual. Si no cabe, pide un tramo más corto en lugar de reducir silenciosamente a 5 fps. El resultado muestra los fps medidos del archivo; la fluidez también depende del video original.
+La exportación prioriza 15 fps y reduce primero calidad, detalle y, en los últimos intentos, variaciones de color para ajustarse al tamaño permitido. El lienzo final sigue siendo de 512 × 512 px y el texto se aplica después de ajustar el detalle y los colores del visual. Si los intentos normales no bastan, prueba compresión intensa para conservar los segundos elegidos y el objetivo de 15 fps. El resultado avisa cuando se reduce mucho el detalle. Si incluso la compresión máxima supera 500 KiB, muestra el límite sin recortar automáticamente la selección. El resultado muestra los fps medidos del archivo; la fluidez también depende del video original.
 
 Puedes arrastrar una imagen, video o audio sobre el editor, incluida la vista previa. Un aviso indica dónde soltarlo. Se admite un visual y un audio juntos; también puedes sustituir los archivos cargados.
 

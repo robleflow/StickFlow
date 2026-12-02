@@ -186,19 +186,21 @@ try {
         return @('-map', '0:v:0', '-vf', ($Chain + ',format=yuva420p'))
     }
     if ($isVideo) {
-        foreach ($profile in @(@(15, 55, 512), @(15, 30, 512), @(15, 20, 384, 64), @(15, 12, 256, 32))) {
+        foreach ($profile in @(@(15, 55, 512), @(15, 30, 512), @(15, 20, 384, 64), @(15, 12, 256, 32), @(15, 8, 192, 16), @(15, 4, 128, 8), @(15, 1, 96, 8), @(15, 0, 64, 4))) {
             $profileFilter = $filter
-            if ($profile[2] -lt 512) { $profileFilter += ',scale=' + $profile[2] + ':' + $profile[2] + ',scale=512:512:flags=bilinear' }
+            $selectedDetail = $profile[2]
+            if ($profile[2] -lt 512) { $profileFilter += ',scale=' + $profile[2] + ':' + $profile[2] }
             if ($profile.Count -gt 3) {
                 $colorSteps = [int]$profile[3] - 1
                 $colorExpression = 'round(val*' + $colorSteps + '/255)*255/' + $colorSteps
                 $profileFilter += ',format=rgba,lutrgb=r=' + $colorExpression + ':g=' + $colorExpression + ':b=' + $colorExpression
             }
+            if ($profile[2] -lt 512) { $profileFilter += ',scale=512:512:flags=bilinear' }
             Write-Host ('Convirtiendo video: ' + $profile[0] + ' fps, calidad ' + $profile[1] + '...')
             Invoke-FFmpeg (@('-y', '-ss', (Number $visualOffset), '-i', $visual) + (Visual-FilterArgs ('fps=' + $profile[0] + ':start_time=0,' + $profileFilter)) + @('-t', (Number $target), '-c:v', 'libwebp', '-lossless', '0', '-q:v', ([string]$profile[1]), '-loop', '0', '-an', $webp))
             if ((Get-Item -LiteralPath $webp).Length -le 511000) { break }
         }
-        if ((Get-Item -LiteralPath $webp).Length -gt 511000) { throw 'No cabe manteniendo la fluidez. Selecciona menos segundos para conservar el movimiento.' }
+        if ((Get-Item -LiteralPath $webp).Length -gt 511000) { throw 'El archivo supera el limite de 500 KiB incluso con compresion maxima. No se ha recortado tu seleccion.' }
         Align-WebpDuration $webp ([int][Math]::Round($target * 1000))
     } else {
         foreach ($quality in 85, 65, 45, 25, 10) {
@@ -211,7 +213,7 @@ try {
         Write-Host 'Convirtiendo audio Opus mono a 48 kHz...'
         Invoke-FFmpeg @('-n', '-ss', (Number $audioOffset), '-i', $audio, '-t', (Number $target), '-map', '0:a:0', '-vn', '-af', 'aresample=48000:async=1:first_pts=0,apad', '-c:a', 'libopus', '-ac', '1', '-ar', '48000', '-b:a', '64k', '-application', 'audio', '-f', 'ogg', $ogg)
     }
-    [ordered]@{ visual = $visual; audio = $audio; includeAudio = $includeAudio; visualStartSeconds = $visualOffset; audioStartSeconds = $audioOffset; durationSeconds = $(if ($isVideo -or $includeAudio) { $target } else { 0 }); animated = $isVideo; externalAudio = $externalAudio; crop = $cropBox } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $out 'seleccion.json') -Encoding UTF8
+    [ordered]@{ visual = $visual; audio = $audio; includeAudio = $includeAudio; visualStartSeconds = $visualOffset; audioStartSeconds = $audioOffset; durationSeconds = $(if ($isVideo -or $includeAudio) { $target } else { 0 }); animated = $isVideo; externalAudio = $externalAudio; crop = $cropBox; compressionDetail = $selectedDetail } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $out 'seleccion.json') -Encoding UTF8
     Write-Host "`nListo: $out" -ForegroundColor Green
     if ($includeAudio) { Write-Host ('Duracion: ' + (Number $target) + ' s. Imagen y sonido listos.') }
     else { Write-Host 'Sticker sin sonido listo.' }

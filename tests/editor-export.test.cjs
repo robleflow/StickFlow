@@ -10,7 +10,7 @@ async function editor({ pending = false } = {}) {
   let drawFailure = false;
   function node(tag = 'div') {
     const el = { tagName: tag.toUpperCase(), style: {}, children: [], dataset: {}, attributes: {}, className: '', textContent: '', hidden: false,
-      addEventListener() {}, setAttribute(k, v) { this.attributes[k] = v; }, getAttribute(k) { return this.attributes[k]; }, removeAttribute(k) { delete this.attributes[k]; },
+      listeners: new Map(), addEventListener(type, fn) { if (!this.listeners.has(type)) this.listeners.set(type, []); this.listeners.get(type).push(fn); }, removeEventListener(type, fn) { this.listeners.set(type, (this.listeners.get(type) || []).filter(x => x !== fn)); }, emit(type, event) { for (const fn of [...(this.listeners.get(type) || [])]) fn(event); }, setPointerCapture() {}, contains(target) { return target === this || this.children.some(child => child.contains(target)); }, getBoundingClientRect() { return { left: 0, width: 400 }; }, setAttribute(k, v) { this.attributes[k] = v; }, getAttribute(k) { return this.attributes[k]; }, removeAttribute(k) { delete this.attributes[k]; },
       append(...children) { this.children.push(...children); }, replaceChildren(...children) { this.children = children; }, pause() {}, load() {}, scrollIntoView() {},
       querySelectorAll(selector) { return this.children.flatMap(child => [...(selector.startsWith('.') && child.className.split(' ').includes(selector.slice(1)) ? [child] : []), ...child.querySelectorAll(selector)]); },
       querySelector(selector) { return this.querySelectorAll(selector)[0] || null; },
@@ -93,4 +93,19 @@ test('el arrastre también acepta archivos entregados como items del navegador',
   assert.deepEqual(app.uploaded, ['reemplazo.webp']);
   assert.equal(app.get('visual-name').textContent, 'reemplazo.webp');
   assert.equal(app.get('file-drop-overlay').hidden, true);
+});
+
+test('arrastrar el cursor blanco recorre el tramo sin mover ni recortar la selección', async () => {
+  const app = await editor();
+  vm.runInContext("state.visual.duration = 32.63; state.start = 1.8; state.duration = 6.86; renderTrack('visual'); renderTrack('audio');", app.context);
+  const head = app.get('visual-track').querySelector('.playhead');
+  head.emit('pointerdown', { clientX: 60, pointerId: 1, preventDefault() {}, stopPropagation() {} });
+  head.emit('pointermove', { clientX: 75 });
+  head.emit('pointerup', {});
+  assert(Math.abs(vm.runInContext('state.cursor', app.context) - 4.318125) < 1e-8);
+  assert.equal(vm.runInContext('state.start', app.context), 1.8);
+  assert.equal(vm.runInContext('state.duration', app.context), 6.86);
+  assert(Math.abs(app.get('preview-video').currentTime - 6.118125) < 1e-8);
+  head.emit('keydown', { key: 'End', preventDefault() {} });
+  assert.equal(vm.runInContext('state.cursor', app.context), 6.86);
 });
