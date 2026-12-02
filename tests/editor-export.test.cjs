@@ -84,3 +84,13 @@ test('soltar archivos sobre el documento carga el visual y el audio sin abrir el
   assert.equal(app.get('audio-name').textContent, 'sonido.wav');
   assert.equal(app.get('file-drop-overlay').hidden, true);
 });
+
+test('el arrastre también acepta archivos entregados como items del navegador', async () => {
+  const app = await editor(), file = new File(['image'], 'reemplazo.webp');
+  const event = { preventDefault() {}, dataTransfer: { types: [], items: [{ kind: 'file', getAsFile: () => file }] } };
+  app.listeners.get('dragenter')(event); assert.equal(app.get('file-drop-overlay').hidden, false);
+  await app.listeners.get('drop')(event);
+  assert.deepEqual(app.uploaded, ['reemplazo.webp']);
+  assert.equal(app.get('visual-name').textContent, 'reemplazo.webp');
+  assert.equal(app.get('file-drop-overlay').hidden, true);
+});

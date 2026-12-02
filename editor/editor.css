@@ -50,7 +50,7 @@ h1 { font-size: clamp(30px, 3vw, 41px); letter-spacing: -1.3px; font-weight: 650
 input[type=range] { accent-color: var(--mint); cursor: pointer; }
 
 /* Lienzo y archivos */
-.workspace { display: grid; grid-template-columns: 1.15fr 1fr; gap: 28px; align-items: start; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(310px, 1fr); gap: 28px; align-items: start; }
 .preview-panel { border: 1px solid var(--border); border-radius: 16px; background: var(--panel); overflow: hidden; }
 .panel-title { display: flex; justify-content: space-between; gap: 10px; padding: 13px 18px; font-size: 11px; letter-spacing: 1.5px; color: var(--muted); }
 .panel-title span:last-child { letter-spacing: 0; }
@@ -226,3 +226,9 @@ dialog p { font-size: 14px; color: #BECAE0; line-height: 1.65; }.guide-steps { p
 #file-drop-overlay > div { text-align: center; padding: 30px; max-width: 520px; }
 #file-drop-overlay strong { display: block; font-size: 28px; margin-bottom: 12px; color: var(--text); }
 #file-drop-overlay span { color: var(--muted); font-size: 16px; }.drop-hint { margin: -3px 18px 14px; color: var(--muted); font-size: 12px; }
+
+/* Vista previa y pistas forman una sola zona de edición. */
+.editing-column { min-width: 0; position: sticky; top: 16px; }.editing-column .timeline-panel { margin-top: 12px; padding: 14px; }.editing-column .timeline-heading { flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }.editing-column .timeline-heading h2 { font-size: 16px; }.editing-column .track-label { width: 62px; font-size: 12px; gap: 6px; }.editing-column .track-row { gap: 10px; margin-bottom: 10px; }.editing-column .timeline-foot { margin-left: 72px; gap: 12px; }.editing-column .preview-stage { height: clamp(190px, 30vh, 300px); }.editing-column .drop-hint { font-size: 13px; }
+.crop-dialog .crop-surface { height: min(43vh, 360px); min-height: 160px; }.crop-transport { display: flex; align-items: center; gap: 14px; margin-top: 14px; }.crop-transport input { min-width: 60px; flex: 1; }.crop-transport > span { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }#crop-playback-note { font-size: 13px; margin: 9px 0; color: var(--muted); }
+@media (min-width: 761px) and (max-height: 740px) { .editing-column .preview-stage { height: 175px; }.editing-column .track-media { height: 45px; }.editing-column .panel-title { padding-top: 9px; padding-bottom: 9px; }.editing-column .timeline-foot { display: none; } }
+@media (max-width: 760px) { .editing-column { position: static; }.editing-column .preview-stage { height: 220px; }.crop-transport { flex-wrap: wrap; gap: 10px; }.crop-transport > span { font-size: 12px; } }

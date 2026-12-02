@@ -247,7 +247,7 @@ for (const type of ['visual', 'audio']) {
   const card = $('pick-' + type);
 }
 let dragDepth = 0;
-const draggingFiles = event => Array.from(event.dataTransfer?.types || []).includes('Files') || Boolean(event.dataTransfer?.files?.length);
+const draggingFiles = event => Array.from(event.dataTransfer?.types || []).includes('Files') || Boolean(event.dataTransfer?.files?.length) || Array.from(event.dataTransfer?.items || []).some(item => item.kind === 'file');
 const endFileDrag = () => { dragDepth = 0; $('file-drop-overlay').hidden = true; };
 document.addEventListener('dragenter', event => {
   if (!draggingFiles(event)) return;
@@ -262,17 +262,18 @@ document.addEventListener('drop', async event => {
   if (state.exporting) return;
   if (document.querySelector('dialog[open]')) return message('Cierra la ventana de edición', 'Cierra el diálogo y arrastra de nuevo tus archivos.');
   try {
-    const { visual, audio } = classifyDroppedFiles(event.dataTransfer.files);
+    const files = event.dataTransfer.files?.length ? event.dataTransfer.files : Array.from(event.dataTransfer.items || []).filter(item => item.kind === 'file').map(item => item.getAsFile()).filter(Boolean);
+    const { visual, audio } = classifyDroppedFiles(files);
     if (visual) await upload(visual, 'visual');
     if (audio) await upload(audio, 'audio');
   } catch (error) { message('No se pudieron cargar los archivos', error.message, true); }
-});
+}, true);
 addEventListener('blur', endFileDrag);
 document.addEventListener('dragend', endFileDrag);
 document.addEventListener('keydown', event => { if (event.key === 'Escape') endFileDrag(); });
 $('first-file').onclick = () => $('visual-file').click();
 $('sound-enabled').onchange = event => { if (state.exporting) return; stop(true); state.soundEnabled = event.target.checked; updateAudioLabels(); afterAssetChange(); };
-$('crop-open').onclick = () => { if (!state.visual || state.exporting) return; stop(); cropEditor.open({ asset: state.visual, time: state.start + state.cursor, crop: state.crop, ...frameDimensions() }); };
+$('crop-open').onclick = () => { if (!state.visual || state.exporting) return; stop(); cropEditor.open({ asset: state.visual, time: state.start + state.cursor, start: state.start, duration: state.duration, crop: state.crop, ...frameDimensions() }); };
 $('crop-full').onclick = () => { if (state.exporting) return; state.crop = null; $('result').hidden = true; renderCrop(); };
 $('original-audio').onclick = () => { stop(true); state.audio = null; state.audioStart = 0; updateAudioLabels(); afterAssetChange(); };
 $('duration').oninput = event => { if (state.exporting) return; stop(true); state.duration = Number(event.target.value); normalize(); renderSummary(); seek(); };

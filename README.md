@@ -34,6 +34,8 @@ El [tutorial interactivo](https://robleflow.github.io/StickFlow/tutorial/) permi
 
 - **Tiempo:** de 0.2 a 10 segundos. Mueve la selección y sus extremos en la línea de tiempo. Una imagen fija sin sonido no necesita duración.
 - **Audio externo:** selecciona su inicio de forma independiente. El tramo visual y el sonoro comienzan juntos en el resultado.
+- **Vista previa y pistas:** permanecen juntas en la zona de edición; la columna se mantiene visible mientras recorres los ajustes en escritorio.
+- **Encuadre en movimiento:** dentro de Recortar encuadre, usa Play/Pausa y la barra de posición para revisar el tramo seleccionado mientras ajustas el cuadro. El tramo se repite sin sonido.
 - **Encuadre:** Libre, 1:1, 16:9, 9:16, 4:3 u original. En **Libre**, ajusta lados y esquinas sin bloquear la proporción. El resultado es de 512 × 512 px; los encuadres alargados conservan márgenes transparentes.
 - **Texto:** fuente local Arial o una alternativa del sistema, color seleccionable y fondo blanco, negro o transparente. Ajusta su tamaño y arrástralo en la vista previa. Permanece durante todo el sticker.
 

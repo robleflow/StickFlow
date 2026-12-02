@@ -10,8 +10,28 @@ export class CropEditor {
     this.image = document.getElementById('crop-image');
     this.video = document.getElementById('crop-video');
     this.size = document.getElementById('crop-size');
+    this.playback = document.getElementById('crop-playback');
+    this.playButton = document.getElementById('crop-play');
+    this.seek = document.getElementById('crop-seek');
+    this.position = document.getElementById('crop-position');
+    this.playbackNote = document.getElementById('crop-playback-note');
+    this.start = 0; this.end = 0;
     this.frame = null;
     this.mode = '1';
+    this.playButton.onclick = async () => {
+      if (this.video.paused) {
+        if (this.video.currentTime < this.start || this.video.currentTime >= this.end - 0.02) this.video.currentTime = this.start;
+        try { await this.video.play(); this.playbackNote.textContent = 'El tramo se repite sin sonido. Puedes mover y redimensionar el encuadre mientras se reproduce.'; }
+        catch { this.playbackNote.textContent = 'No se pudo reproducir este video. Puedes seguir ajustando el encuadre en pausa.'; }
+      } else this.video.pause();
+      this.syncPlayback();
+    };
+    this.seek.oninput = () => { this.video.currentTime = Number(this.seek.value); this.syncPlayback(); };
+    this.video.addEventListener('timeupdate', () => {
+      if (!this.video.paused && this.end > this.start && (this.video.currentTime >= this.end - 0.015 || this.video.currentTime < this.start)) this.video.currentTime = this.start;
+      this.syncPlayback();
+    });
+    for (const event of ['play', 'pause', 'loadeddata', 'seeked']) this.video.addEventListener(event, () => this.syncPlayback());
     document.getElementById('crop-cancel').onclick = () => this.dialog.close();
     document.getElementById('crop-apply').onclick = () => { if (this.frame) { this.onApply(normalizeCrop(this.frame)); this.dialog.close(); } };
     document.getElementById('crop-center').onclick = () => { if (!this.frame) return; this.frame.x = (1 - this.frame.width) / 2; this.frame.y = (1 - this.frame.height) / 2; this.render(); };
@@ -38,19 +58,38 @@ export class CropEditor {
       const step = event.shiftKey ? 10 : 1;
       this.frame = moveCrop(this.frame, event.key === 'ArrowLeft' ? -step / this.width : event.key === 'ArrowRight' ? step / this.width : 0, event.key === 'ArrowUp' ? -step / this.height : event.key === 'ArrowDown' ? step / this.height : 0); this.render();
     });
-    this.dialog.addEventListener('close', () => { this.video.pause(); this.video.removeAttribute('src'); this.video.load(); this.image.removeAttribute('src'); this.frame = null; });
+    this.dialog.addEventListener('close', () => { this.video.pause(); this.video.onloadedmetadata = null; this.video.removeAttribute('src'); this.video.load(); this.image.removeAttribute('src'); this.frame = null; });
     new ResizeObserver(() => this.layout()).observe(this.surface);
   }
-  open({ asset, time = 0, crop = null, width, height }) {
+  open({ asset, time = 0, start = 0, duration = 10, crop = null, width, height }) {
     this.width = width; this.height = height;
+    this.video.pause(); this.playback.hidden = asset.kind !== 'video';
+    this.playButton.disabled = true; this.seek.disabled = true;
+    this.start = start; this.end = start + duration;
+    this.playbackNote.textContent = 'Reproduce el tramo mientras ajustas el encuadre. La guía se muestra sin sonido.';
     if (!crop) this.mode = '1';
     this.ratio = crop ? crop.width * width / (crop.height * height) : 1;
     this.frame = crop ? normalizeCrop(crop) : fitCrop(width, height, 1);
     this.image.hidden = asset.kind !== 'image'; this.video.hidden = asset.kind !== 'video';
-    this.video.muted = true;
+    this.video.muted = true; this.video.loop = true;
     if (asset.kind === 'image') this.image.src = asset.url;
-    else { this.video.onloadedmetadata = () => { this.video.currentTime = Math.min(time, Math.max(0, this.video.duration - 0.001)); }; this.video.src = asset.previewUrl || asset.url; }
+    else { this.video.onloadedmetadata = () => {
+      this.end = Math.min(this.end, this.video.duration);
+      this.start = Math.min(this.start, Math.max(0, this.end - 0.001));
+      this.seek.min = this.start; this.seek.max = this.end;
+      this.video.currentTime = Math.max(this.start, Math.min(time, this.end - 0.001));
+      this.syncPlayback();
+    }; this.video.src = asset.previewUrl || asset.url; }
     this.dialog.showModal(); this.layout(); this.render();
+  }
+  syncPlayback() {
+    const ready = this.video.readyState >= 2 && !this.video.hidden && this.dialog.open;
+    this.playButton.disabled = this.seek.disabled = !ready;
+    this.playButton.textContent = this.video.paused ? '▶' : 'Ⅱ';
+    this.playButton.setAttribute('aria-label', this.video.paused ? 'Reproducir mientras encuadras' : 'Pausar video');
+    this.seek.value = this.video.currentTime || this.start;
+    const fmt = n => `${String(Math.floor(Math.max(0, n) / 60)).padStart(2, '0')}:${(Math.max(0, n) % 60).toFixed(1).padStart(4, '0')}`;
+    this.position.textContent = `${fmt((this.video.currentTime || 0) - this.start)} / ${fmt(this.end - this.start)}`;
   }
   layout() {
     if (!this.frame || !this.width || !this.dialog.open) return;
