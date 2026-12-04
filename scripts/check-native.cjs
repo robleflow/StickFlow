@@ -32,16 +32,44 @@ async function freePort() { const s = net.createServer(); await new Promise(r =>
       assert.equal(webp.includes(Buffer.from('ANIM')), visual.kind === 'video');
       assert(webp.includes(Buffer.from('Hecho con StickFlow')));
       assert(webp.includes(Buffer.from('github.com/robleflow/StickFlow')));
-      // Extraer el último fotograma también comprueba que la capa persiste todo el video.
-      let frame = webp;
+      // Componer los fotogramas ANMF en el lienzo 512×512 comprueba que la capa persiste todo el video, incluso con deltas de libwebp_anim.
       if (visual.kind === 'video') {
-        let payload;
-        for (let offset = 12; offset + 8 <= webp.length;) { const length = webp.readUInt32LE(offset + 4); if (webp.toString('ascii', offset, offset + 4) === 'ANMF') payload = webp.subarray(offset + 24, offset + 8 + length); offset += 8 + length + (length % 2); }
-        const header = Buffer.alloc(12); header.write('RIFF'); header.writeUInt32LE(payload.length + 4, 4); header.write('WEBP', 8); frame = Buffer.concat([header, payload]);
+        const canvas = Buffer.alloc(512 * 512 * 4);
+        let dispose = null;
+        for (let offset = 12; offset + 8 <= webp.length;) {
+          const length = webp.readUInt32LE(offset + 4);
+          if (webp.toString('ascii', offset, offset + 4) === 'ANMF') {
+            if (dispose) { for (let y = dispose.y; y < dispose.y + dispose.h; y++) canvas.fill(0, (y * 512 + dispose.x) * 4, (y * 512 + dispose.x + dispose.w) * 4); dispose = null; }
+            const x = (webp[offset + 8] | (webp[offset + 9] << 8) | (webp[offset + 10] << 16)) * 2;
+            const y = (webp[offset + 11] | (webp[offset + 12] << 8) | (webp[offset + 13] << 16)) * 2;
+            const w = (webp[offset + 14] | (webp[offset + 15] << 8) | (webp[offset + 16] << 16)) + 1;
+            const h = (webp[offset + 17] | (webp[offset + 18] << 8) | (webp[offset + 19] << 16)) + 1;
+            const flags = webp[offset + 23], payload = webp.subarray(offset + 24, offset + 8 + length);
+            const header = Buffer.alloc(12); header.write('RIFF'); header.writeUInt32LE(payload.length + 4, 4); header.write('WEBP', 8);
+            fs.writeFileSync(path.join(temp, 'frame.webp'), Buffer.concat([header, payload]));
+            run(['-y', '-i', path.join(temp, 'frame.webp'), '-pix_fmt', 'rgba', '-f', 'rawvideo', path.join(temp, 'frame.rgba')]);
+            const raw = fs.readFileSync(path.join(temp, 'frame.rgba'));
+            for (let row = 0; row < h; row++) for (let col = 0; col < w; col++) {
+              const s = (row * w + col) * 4, d = ((y + row) * 512 + (x + col)) * 4;
+              if (flags & 2) { raw.copy(canvas, d, s, s + 4); } else {
+                const a = raw[s + 3] / 255, inv = 1 - a;
+                canvas[d] = Math.round(raw[s] * a + canvas[d] * inv);
+                canvas[d + 1] = Math.round(raw[s + 1] * a + canvas[d + 1] * inv);
+                canvas[d + 2] = Math.round(raw[s + 2] * a + canvas[d + 2] * inv);
+                canvas[d + 3] = Math.round((a + (canvas[d + 3] / 255) * inv) * 255);
+              }
+            }
+            if (flags & 1) dispose = { x, y, w, h };
+          }
+          offset += 8 + length + (length % 2);
+        }
+        const pixel = canvas.subarray((350 * 512 + 350) * 4, (350 * 512 + 350) * 4 + 3);
+        assert([...pixel].every(n => n > 230), 'La capa debe quedar incorporada al sticker');
+      } else {
+        fs.writeFileSync(path.join(temp, 'frame.webp'), webp);
+        run(['-y', '-i', path.join(temp, 'frame.webp'), '-vf', 'crop=1:1:350:350:exact=1', '-pix_fmt', 'rgb24', '-f', 'rawvideo', path.join(temp, 'pixel.raw')]);
+        assert([...fs.readFileSync(path.join(temp, 'pixel.raw'))].every(n => n > 230), 'La capa debe quedar incorporada al sticker');
       }
-      fs.writeFileSync(path.join(temp, 'frame.webp'), frame);
-      run(['-y', '-i', path.join(temp, 'frame.webp'), '-vf', 'crop=1:1:350:350:exact=1', '-pix_fmt', 'rgb24', '-f', 'rawvideo', path.join(temp, 'pixel.raw')]);
-      assert([...fs.readFileSync(path.join(temp, 'pixel.raw'))].every(n => n > 230), 'La capa debe quedar incorporada al sticker');
       const manifest = JSON.parse(fs.readFileSync(path.join(job.directory, 'seleccion.json'), 'utf8').replace(/^\uFEFF/, ''));
       assert.equal(manifest.includeAudio, includeAudio);
       if (includeAudio) {

@@ -66,9 +66,12 @@ test('la compresión intensa conserva los segundos elegidos y los 15 fps en todo
   const job = await app.create({ visualStart: 1.8, duration: 6.86 });
   const done = await app.finish(job.id); assert.equal(done.status, 'done', done.error);
   assert.equal(done.detail, 64); assert.equal(app.state.calls.length, 8);
+  assert.equal(app.state.calls[0][app.state.calls[0].indexOf('-c:v') + 1], 'libwebp_anim');
+  assert.equal(app.state.calls.at(-1)[app.state.calls.at(-1).indexOf('-c:v') + 1], 'libwebp');
   for (const args of app.state.calls) {
     assert.equal(args[args.indexOf('-ss') + 1], '1.8');
     assert.equal(args[args.indexOf('-t') + 1], '6.86');
     assert.match(args[args.indexOf('-vf') + 1], /fps=15/);
+    assert.doesNotMatch(args[args.indexOf('-vf') + 1], /lutrgb/);
   }
 });

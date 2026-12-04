@@ -1,20 +1,17 @@
 export const ANIMATION_PROFILES = Object.freeze([
-  { fps: 15, quality: 55, detail: 512 },
-  { fps: 15, quality: 30, detail: 512 },
-  { fps: 15, quality: 20, detail: 384, colorLevels: 64 },
-  { fps: 15, quality: 12, detail: 256, colorLevels: 32 },
-  { fps: 15, quality: 8, detail: 192, colorLevels: 16 },
-  { fps: 15, quality: 4, detail: 128, colorLevels: 8 },
-  { fps: 15, quality: 1, detail: 96, colorLevels: 8 },
-  { fps: 15, quality: 0, detail: 64, colorLevels: 4 }
+  { fps: 15, quality: 55, detail: 512, codec: 'libwebp_anim' },
+  { fps: 15, quality: 32, detail: 512, codec: 'libwebp_anim' },
+  { fps: 15, quality: 22, detail: 384, codec: 'libwebp_anim' },
+  { fps: 15, quality: 16, detail: 256, codec: 'libwebp_anim' },
+  { fps: 15, quality: 10, detail: 192, codec: 'libwebp_anim' },
+  { fps: 15, quality: 6, detail: 128, codec: 'libwebp_anim' },
+  { fps: 15, quality: 3, detail: 96, codec: 'libwebp' },
+  { fps: 15, quality: 0, detail: 64, codec: 'libwebp' }
 ].map(Object.freeze));
 export function animationFilter(base, profile) {
-  const levels = profile.colorLevels;
-  const expression = levels ? `round(val*${levels - 1}/255)*255/${levels - 1}` : '';
-  const colors = levels ? `,format=rgba,lutrgb=r=${expression}:g=${expression}:b=${expression}` : '';
   const down = profile.detail < 512 ? `,scale=${profile.detail}:${profile.detail}` : '';
   const up = profile.detail < 512 ? ',scale=512:512:flags=bilinear' : '';
-  return `fps=${profile.fps}:start_time=0,${base}${down}${colors}${up}`;
+  return `fps=${profile.fps}:start_time=0,${base}${down}${up}`;
 }
 export function webpAnimationStats(data) {
   const bytes = new Uint8Array(data), view = new DataView(bytes.buffer);

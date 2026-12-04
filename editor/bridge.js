@@ -105,11 +105,11 @@ async function convert(config, job) {
     if (visual.kind === 'video') {
       const profiles = ANIMATION_PROFILES;
       for (const [index, profile] of profiles.entries()) {
-        const { fps, quality, detail } = profile;
+        const { fps, quality, detail, codec = 'libwebp_anim' } = profile;
         job.phase = 'video'; job.attempt = index + 1; job.attempts = profiles.length; job.progress = 0;
         job.message = `${detail < 256 ? 'Compresión intensa' : 'Convirtiendo a ' + fps + ' fps'} · intento ${job.attempt} de ${profiles.length}`;
         job.detail = detail;
-        await exec(ff, ['-ss', format(start), '-i', visual.filePath, ...visualFilterArgs(animationFilter(outputFilter, profile), overlayPath), '-t', format(duration), '-c:v', 'libwebp', '-lossless', '0', '-q:v', String(quality), '-loop', '0', '-an', output], job, duration);
+        await exec(ff, ['-ss', format(start), '-i', visual.filePath, ...visualFilterArgs(animationFilter(outputFilter, profile), overlayPath), '-t', format(duration), '-c:v', codec, '-lossless', '0', '-q:v', String(quality), '-loop', '0', '-an', output], job, duration);
         visualData = addStickerMetadata(await workerCall(ff, () => ff.readFile(output), signal));
         if (visualData.length <= 512000) break;
       }
