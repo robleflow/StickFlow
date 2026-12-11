@@ -69,7 +69,7 @@ const server = http.createServer(async (req, res) => {
     if (req.headers.origin && req.headers.origin !== origin) return json(res, 403, { error: 'Origen no valido.' });
     const url = new URL(req.url, origin), parts = url.pathname.split('/').filter(Boolean);
     if (req.method === 'POST' && req.headers['x-sticker-local'] !== '1') return json(res, 403, { error: 'Peticion no autorizada.' });
-    if (url.pathname === '/api/health') return json(res, 200, { app: 'stickflow', version: 3, release: '0.4.6' });
+    if (url.pathname === '/api/health') return json(res, 200, { app: 'stickflow', version: 3, release: '0.4.7' });
     if (url.pathname === '/runtime-config.js') { res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' }); res.end("globalThis.STICKFLOW_MODE = 'server';"); return; }
     if (parts[0] === 'assets' && parts.length === 2 && ['stickflow-mark.svg', 'stickflow-logo.svg', 'stickflow-logo-light.svg', 'stickflow-mark-256.png', 'stickflow-mark-512.png', 'stickflow.ico'].includes(parts[1])) return await serve(req, res, path.join(root, 'editor/assets', parts[1]));
     if (url.pathname === '/tutorial') { res.writeHead(302, { Location: '/tutorial/' }); res.end(); return; }

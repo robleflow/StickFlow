@@ -165,10 +165,11 @@ export async function backendFetch(input, options = {}) {
     const asset = assets.get(id); if (!asset) throw Error('Vuelve a seleccionar el archivo.');
     if (action === 'thumbs') {
       const bytes = await memo(asset, 'thumbs', async () => {
-        const ff = await engine(), output = asset.id + '-thumbs.jpg';
-        try { await exec(ff, ['-i', asset.filePath, '-vf', `fps=${12 / asset.duration},scale=144:82:force_original_aspect_ratio=decrease,pad=144:82:(ow-iw)/2:(oh-ih)/2,tile=12x1`, '-frames:v', '1', '-an', output]); return await workerCall(ff, () => ff.readFile(output)); }
+        const ff = await engine(), output = asset.id + '-thumbs.webp';
+        // En @ffmpeg/core 0.12.10, el codificador mjpeg corrompe el estado global de libwebp_anim y vuelve grises los stickers posteriores.
+        try { await exec(ff, ['-i', asset.filePath, '-vf', `fps=${12 / asset.duration},scale=144:82:force_original_aspect_ratio=decrease,pad=144:82:(ow-iw)/2:(oh-ih)/2,tile=12x1,format=yuva420p`, '-frames:v', '1', '-c:v', 'libwebp', '-lossless', '0', '-q:v', '75', '-an', output]); return await workerCall(ff, () => ff.readFile(output)); }
         finally { try { await workerCall(ff, () => ff.deleteFile(output), undefined, 3000); } catch { } }
-      }); return new Response(bytes, { headers: { 'Content-Type': 'image/jpeg' } });
+      }); return new Response(bytes, { headers: { 'Content-Type': 'image/webp' } });
     }
     if (action === 'wave') {
       if (!asset.hasAudio) return json([]);
